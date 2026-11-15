@@ -1,0 +1,2167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+<title>ON TRACK // Session Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#14161a;
+    --panel:#1c1f24;
+    --panel-alt:#23262c;
+    --border:#2c3036;
+    --accent:#2fd8ff;
+    --accent-dim:#155a70;
+    --meter:#9fe0ff;
+    --text:#edeae3;
+    --text-dim:#9aa0a6;
+    --danger:#e5533d;
+    --ok:#6fcf7c;
+    --radius:10px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    display:flex;
+    justify-content:center;
+  }
+  #app{
+    width:100%;
+    max-width:480px;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0) 120px),
+      var(--bg);
+    position:relative;
+  }
+  header{
+    padding:18px 18px 12px;
+    border-bottom:1px solid var(--border);
+    position:sticky; top:0; z-index:5;
+    background:var(--bg);
+  }
+  .brand{
+    font-family:'Barlow Condensed', sans-serif;
+    font-weight:700;
+    font-size:22px;
+    letter-spacing:1.5px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .brand .dot{
+    width:9px;height:9px;border-radius:50%;
+    background:var(--accent);
+    box-shadow:0 0 8px var(--accent);
+  }
+  .brand small{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:var(--text-dim);
+    letter-spacing:1px;
+    font-weight:500;
+  }
+  main{
+    flex:1;
+    padding:16px 16px 90px;
+    overflow-y:auto;
+  }
+  .view{display:none;}
+  .view.active{display:block; animation:fade .25s ease;}
+  @keyframes fade{from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:translateY(0);}}
+
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px;
+    letter-spacing:1.5px;
+    color:var(--text-dim);
+    text-transform:uppercase;
+  }
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:16px;
+    margin-bottom:14px;
+  }
+  .panel-sub{
+    font-size:12px; color:var(--text-dim); margin-top:4px; line-height:1.5;
+  }
+  .link-text{color:var(--accent); cursor:pointer; text-decoration:underline;}
+
+  /* Time dial */
+  .time-row{display:flex; align-items:baseline; gap:10px; margin-bottom:6px;}
+  .time-value{
+    font-family:'Barlow Condensed', sans-serif;
+    font-size:44px;
+    font-weight:700;
+    color:var(--accent);
+    line-height:1;
+  }
+  .time-unit{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    color:var(--text-dim);
+    letter-spacing:1px;
+  }
+  input[type=range]{
+    -webkit-appearance:none;
+    width:100%;
+    height:4px;
+    background:var(--border);
+    border-radius:2px;
+    outline:none;
+    margin:10px 0 4px;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;
+    width:20px; height:20px; border-radius:50%;
+    background:var(--accent);
+    border:3px solid var(--bg);
+    box-shadow:0 0 0 1px var(--accent);
+    cursor:pointer;
+  }
+  .tick-row{
+    display:flex; justify-content:space-between;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10px; color:var(--text-dim);
+  }
+  .stepper{ display:flex; align-items:center; justify-content:center; gap:22px; }
+  .stepper-btn{
+    width:44px; height:44px; border-radius:50%; flex-shrink:0;
+    border:1px solid var(--border); background:var(--panel-alt); color:var(--accent);
+    font-size:20px; font-family:'Barlow Condensed', sans-serif; cursor:pointer;
+  }
+  .stepper-btn:active{ background:var(--panel); }
+  .stepper-value{
+    font-family:'Barlow Condensed', sans-serif; font-size:40px; font-weight:700;
+    color:var(--accent); text-align:center; line-height:1; min-width:70px;
+  }
+  .stepper-unit{
+    display:block; font-family:'IBM Plex Mono', monospace; font-size:10px;
+    color:var(--text-dim); letter-spacing:1px; margin-top:4px;
+  }
+
+  .chip-grid{
+    display:flex; flex-wrap:wrap; gap:8px; margin-top:14px;
+  }
+  .chip{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11.5px;
+    letter-spacing:.5px;
+    padding:8px 12px;
+    border-radius:20px;
+    border:1px solid var(--border);
+    background:var(--panel-alt);
+    color:var(--text-dim);
+    cursor:pointer;
+    user-select:none;
+    transition:all .15s ease;
+  }
+  .chip.on{
+    border-color:var(--accent);
+    color:var(--accent);
+    background:rgba(47,216,255,0.1);
+  }
+  .chip.teal.on{ border-color:var(--meter); color:var(--meter); background:rgba(159,224,255,0.1); }
+
+  .btn{
+    display:block;
+    width:100%;
+    text-align:center;
+    padding:14px;
+    border-radius:var(--radius);
+    border:none;
+    font-family:'Barlow Condensed', sans-serif;
+    font-weight:600;
+    font-size:17px;
+    letter-spacing:1px;
+    cursor:pointer;
+    text-transform:uppercase;
+  }
+  .btn-primary{background:var(--accent); color:#04262e;}
+  .btn-primary:active{filter:brightness(.9);}
+  .btn-ghost{
+    background:transparent; border:1px solid var(--border); color:var(--text);
+    margin-top:8px;
+  }
+  .btn-danger{background:transparent; border:1px solid var(--danger); color:var(--danger);}
+  .btn-sm{padding:8px 12px; font-size:13px; border-radius:8px; width:auto; display:inline-block;}
+
+  /* Session meter */
+  .meter{
+    display:flex; gap:3px; height:14px; margin:10px 0 4px;
+  }
+  .meter-seg{
+    flex:1;
+    border-radius:2px;
+    background:var(--border);
+    transition:background .2s ease;
+  }
+  .meter-seg.fill-amber{background:var(--accent);}
+  .meter-seg.fill-teal{background:var(--meter);}
+  .meter-seg.fill-over{background:var(--danger);}
+  .meter-caption{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:var(--text-dim);
+    display:flex; justify-content:space-between;
+  }
+
+  .ex-card{
+    display:flex; flex-wrap:wrap; align-items:center; gap:10px;
+    background:var(--panel-alt);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:12px;
+    margin-bottom:8px;
+  }
+  .ex-check{
+    width:22px; height:22px; border-radius:6px;
+    border:2px solid var(--border);
+    display:flex; align-items:center; justify-content:center;
+    flex-shrink:0; cursor:pointer;
+    font-size:14px; color:transparent;
+  }
+  .ex-check.done{background:var(--ok); border-color:var(--ok); color:#0e1a0e;}
+  .ex-body{flex:1; min-width:120px;}
+  .ex-name{font-weight:600; font-size:14.5px;}
+  .ex-name.done{text-decoration:line-through; color:var(--text-dim);}
+  .ex-meta{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px; color:var(--text-dim);
+    margin-top:2px;
+    display:flex; gap:8px; flex-wrap:wrap;
+  }
+  .tag{
+    display:inline-block; padding:1px 6px; border-radius:4px;
+    background:rgba(255,255,255,0.06); letter-spacing:.5px;
+  }
+  .tag.gear{ background:rgba(159,224,255,0.12); color:var(--meter); }
+  .ex-actions{display:flex; gap:6px; flex-shrink:0; margin-left:auto;}
+  .icon-btn{
+    width:30px; height:30px; border-radius:7px;
+    border:1px solid var(--border); background:transparent;
+    color:var(--text-dim); font-size:14px;
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer;
+  }
+  .icon-btn:active{background:var(--panel);}
+  .icon-btn:disabled{opacity:0.3; pointer-events:none;}
+  .ex-illustration{ width:32px; height:42px; flex-shrink:0; }
+
+  .empty{
+    text-align:center; padding:40px 16px; color:var(--text-dim);
+  }
+  .empty .glyph{font-size:30px; margin-bottom:8px;}
+  .empty p{font-size:13px; line-height:1.5;}
+
+  /* Forms */
+  .field{margin-bottom:12px;}
+  .field label{
+    display:block; font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px; letter-spacing:1px; color:var(--text-dim);
+    text-transform:uppercase; margin-bottom:6px;
+  }
+  .field input, .field select, .field textarea{
+    width:100%; padding:11px 12px; border-radius:8px;
+    border:1px solid var(--border); background:var(--panel-alt);
+    color:var(--text); font-family:'Inter',sans-serif; font-size:14px;
+  }
+  .field input:focus, .field select:focus{outline:1px solid var(--accent); border-color:var(--accent);}
+  .field-row{display:flex; gap:10px;}
+  .field-row .field{flex:1;}
+
+  .cat-group-title{
+    font-family:'Barlow Condensed', sans-serif;
+    font-size:16px; font-weight:600; letter-spacing:.5px;
+    color:var(--accent);
+    margin:18px 0 8px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .cat-group-title::after{
+    content:''; flex:1; height:1px; background:var(--border);
+  }
+
+  /* Checkbox rows for fixed profile picker */
+  .pick-row{
+    display:flex; align-items:center; gap:10px;
+    padding:9px 4px; border-bottom:1px dashed var(--border);
+  }
+  .pick-row:last-child{border-bottom:none;}
+  .pick-row input[type=checkbox]{
+    width:18px; height:18px; accent-color:var(--accent); flex-shrink:0;
+  }
+  .pick-name{flex:1; font-size:13.5px;}
+  .pick-dur{font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--text-dim);}
+
+  /* Profile cards */
+  .profile-card{
+    background:var(--panel-alt); border:1px solid var(--border);
+    border-radius:var(--radius); padding:14px; margin-bottom:10px;
+  }
+  .profile-top{display:flex; justify-content:space-between; align-items:flex-start; gap:10px;}
+  .profile-name{font-family:'Barlow Condensed', sans-serif; font-weight:600; font-size:18px;}
+  .mode-badge{
+    font-family:'IBM Plex Mono', monospace; font-size:9.5px; letter-spacing:1px;
+    padding:3px 8px; border-radius:10px; text-transform:uppercase; flex-shrink:0;
+  }
+  .mode-badge.random{background:rgba(159,224,255,0.14); color:var(--meter);}
+  .mode-badge.fixed{background:rgba(47,216,255,0.14); color:var(--accent);}
+  .profile-sub{
+    font-family:'IBM Plex Mono', monospace; font-size:10.5px; color:var(--text-dim);
+    margin-top:4px;
+  }
+  .profile-actions{display:flex; gap:8px; margin-top:12px;}
+  .profile-actions .btn{flex:1;}
+
+  /* History */
+  .hist-card{
+    background:var(--panel-alt); border:1px solid var(--border);
+    border-radius:var(--radius); margin-bottom:8px; overflow:hidden;
+  }
+  .hist-head{
+    padding:12px 14px; display:flex; justify-content:space-between;
+    align-items:center; cursor:pointer;
+  }
+  .hist-date{font-weight:600; font-size:14px;}
+  .hist-sub{
+    font-family:'IBM Plex Mono', monospace; font-size:10.5px; color:var(--text-dim); margin-top:2px;
+  }
+  .hist-body{
+    display:none; padding:0 14px 14px; border-top:1px solid var(--border);
+  }
+  .hist-body.open{display:block;}
+  .hist-ex{
+    font-size:13px; padding:6px 0; border-bottom:1px dashed var(--border);
+    display:flex; justify-content:space-between; color:var(--text-dim);
+  }
+  .hist-ex:last-child{border-bottom:none;}
+  .hist-ex.was-done{color:var(--text);}
+
+  /* Tab bar */
+  nav.tabbar{
+    position:fixed; bottom:0; left:50%; transform:translateX(-50%);
+    width:100%; max-width:480px;
+    background:var(--panel);
+    border-top:1px solid var(--border);
+    display:flex;
+    z-index:10;
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  .tab{
+    flex:1; text-align:center; padding:12px 0 10px;
+    color:var(--text-dim);
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10px; letter-spacing:.5px;
+    cursor:pointer; text-transform:uppercase;
+    border-top:2px solid transparent;
+  }
+  .tab .glyph{display:block; font-size:16px; margin-bottom:3px;}
+  .tab.active{color:var(--accent); border-top-color:var(--accent);}
+
+  .toast{
+    position:fixed; bottom:80px; left:50%; transform:translateX(-50%);
+    background:var(--panel-alt); border:1px solid var(--accent);
+    color:var(--text); padding:10px 18px; border-radius:20px;
+    font-size:13px; z-index:20; opacity:0; pointer-events:none;
+    transition:opacity .25s ease, transform .25s ease;
+    max-width:85%; text-align:center;
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(-6px);}
+
+  .loading-wrap{
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    height:60vh; gap:12px; color:var(--text-dim);
+    font-family:'IBM Plex Mono', monospace; font-size:12px;
+  }
+  .spinner{
+    width:26px; height:26px; border-radius:50%;
+    border:3px solid var(--border); border-top-color:var(--accent);
+    animation:spin .7s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  select{appearance:none; background-image: linear-gradient(45deg, transparent 50%, var(--text-dim) 50%), linear-gradient(135deg, var(--text-dim) 50%, transparent 50%); background-position: calc(100% - 18px) center, calc(100% - 13px) center; background-size:5px 5px, 5px 5px; background-repeat:no-repeat;}
+
+  /* Workout player overlay */
+  .player-overlay{
+    position:fixed; inset:0; background:var(--bg); z-index:100;
+    display:none; flex-direction:column; align-items:center; justify-content:space-between;
+    padding:32px 24px calc(24px + env(safe-area-inset-bottom));
+    max-width:480px; margin:0 auto; left:50%; transform:translateX(-50%);
+  }
+  .player-overlay.show{display:flex;}
+  .player-top{width:100%; text-align:center;}
+  .player-progress{
+    font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:1.5px; color:var(--text-dim); text-transform:uppercase;
+  }
+  .player-phase{
+    font-family:'IBM Plex Mono', monospace; font-size:13px; letter-spacing:2px; text-transform:uppercase; margin-top:10px;
+  }
+  .player-phase.prep{color:var(--accent);}
+  .player-phase.work{color:var(--meter);}
+  .player-phase.done{color:var(--ok);}
+  .player-name{
+    font-family:'Barlow Condensed', sans-serif; font-weight:700; font-size:28px; margin-top:6px; padding:0 8px;
+    line-height:1.15;
+  }
+  .player-mid{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center;}
+  .player-illustration{ display:flex; align-items:center; justify-content:center; margin-bottom:6px; }
+  .player-illustration svg{ width:100%; height:100%; }
+  .player-timer{
+    font-family:'IBM Plex Mono', monospace; font-weight:600; font-size:84px; line-height:1;
+    color:var(--text);
+  }
+  .player-timer.prep{color:var(--accent); font-size:120px;}
+  .player-timer.work{color:var(--text);}
+  .player-setsreps{
+    font-family:'IBM Plex Mono', monospace; font-size:13px; color:var(--text-dim); margin-top:14px;
+  }
+  .player-next{
+    font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--text-dim); margin-top:18px; text-align:center;
+  }
+  .player-bottom{width:100%;}
+  .player-controls{display:flex; gap:10px; margin-bottom:10px;}
+  .player-controls .btn{flex:1;}
+  .player-done-summary{text-align:center; margin-bottom:18px;}
+  .player-done-summary .big{font-family:'Barlow Condensed', sans-serif; font-size:44px; color:var(--ok); font-weight:700; line-height:1;}
+  .player-done-summary .lbl{font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--text-dim); letter-spacing:1px; margin-top:4px;}
+
+  /* ---- Stick-figure movement illustrations (side-profile rig) ----
+     Convention: figure faces the +x (right) direction.
+     Limbs hang straight down by default (local rotation 0).
+     For limbs: positive rotation = swings toward the back (-x); negative = swings toward the front (+x).
+     For torso (points up by default): positive rotation = leans forward (+x); negative = leans back (-x).
+     Every rotating group has NO static SVG transform of its own (only CSS transform),
+     so transform-origin: 0 0 always lands exactly on the joint set up by its static-translate parent. */
+  .illustration{ display:block; margin:0 auto; overflow:visible; }
+  .illustration .seg{ stroke:var(--accent); stroke-width:6; stroke-linecap:round; fill:none; }
+  .illustration.mini .seg{ stroke:var(--meter); }
+  .illustration.small .seg{ stroke-width:7; }
+
+  .illustration .rig, .illustration .bodyRotate, .illustration .upperBody,
+  .illustration .armL, .illustration .armR, .illustration .elbowL, .illustration .elbowR,
+  .illustration .legL, .illustration .legR, .illustration .kneeL, .illustration .kneeR{
+    transform-box: view-box;
+    transform-origin: 0px 0px;
+  }
+
+  @keyframes bounceUpSm{0%,100%{transform:translateY(0);}50%{transform:translateY(-6px);}}
+  @keyframes bounceUpMed{0%,100%{transform:translateY(0);}50%{transform:translateY(-13px);}}
+  @keyframes bounceDownSm{0%,100%{transform:translateY(0);}50%{transform:translateY(6px);}}
+  @keyframes bounceDownMed{0%,100%{transform:translateY(0);}50%{transform:translateY(13px);}}
+  @keyframes breathe{0%,100%{transform:translateY(0);}50%{transform:translateY(-3px);}}
+  @keyframes swayTiny{0%,100%{transform:rotate(-4deg);}50%{transform:rotate(4deg);}}
+
+  /* ===== ANIMATIONS v2 — anatomically checked =====
+     Rig facts: hip pivot (60,90); floor is y=147 (standing feet). thigh 30, shin 27, torso 50, upper arm 22, forearm 21.
+     Limbs hang down at 0deg: NEGATIVE = swing forward, POSITIVE = swing back.
+     KNEES flex with POSITIVE rotation (shin goes back). ELBOWS flex with NEGATIVE rotation (forearm goes forward).
+     Torso points up at 0deg: POSITIVE = lean forward. Angles add up down the chain (bodyRotate > upperBody > arm > elbow).
+     Each pose's rig translate keeps hands/feet planted on the floor line. */
+  .anim-squat .rig{animation:sq-rig 1.7s ease-in-out infinite;}
+  .anim-squat .upperBody{animation:sq-ub 1.7s ease-in-out infinite;}
+  .anim-squat .legL,.anim-squat .legR{animation:sq-leg 1.7s ease-in-out infinite;}
+  .anim-squat .kneeL,.anim-squat .kneeR{animation:sq-knee 1.7s ease-in-out infinite;}
+  .anim-squat .armL,.anim-squat .armR{animation:sq-arm 1.7s ease-in-out infinite;}
+  @keyframes sq-rig{0%,100%{transform:translate(0,0);}50%{transform:translate(-36px,26px);}}
+  @keyframes sq-ub{0%,100%{transform:rotate(4deg);}50%{transform:rotate(38deg);}}
+  @keyframes sq-leg{0%,100%{transform:rotate(0deg);}50%{transform:rotate(-80deg);}}
+  @keyframes sq-knee{0%,100%{transform:rotate(0deg);}50%{transform:rotate(65deg);}}
+  @keyframes sq-arm{0%,100%{transform:rotate(4deg);}50%{transform:rotate(-118deg);}}
+
+  /* LUNGE: split stance, feet planted ~64 apart; both knees bend, torso upright */
+  .anim-lunge .rig{animation:lg-rig 1.8s ease-in-out infinite;}
+  .anim-lunge .legL{animation:lg-front 1.8s ease-in-out infinite;}
+  .anim-lunge .kneeL{animation:lg-fknee 1.8s ease-in-out infinite;}
+  .anim-lunge .legR{animation:lg-back 1.8s ease-in-out infinite;}
+  .anim-lunge .kneeR{animation:lg-bknee 1.8s ease-in-out infinite;}
+  @keyframes lg-rig{0%,100%{transform:translate(0,10px);}50%{transform:translate(0,24px);}}
+  @keyframes lg-front{0%,100%{transform:rotate(-34deg);}50%{transform:rotate(-80deg);}}
+  @keyframes lg-fknee{0%,100%{transform:rotate(0deg);}50%{transform:rotate(75deg);}}
+  @keyframes lg-back{0%,100%{transform:rotate(34deg);}50%{transform:rotate(10deg);}}
+  @keyframes lg-bknee{0%,100%{transform:rotate(0deg);}50%{transform:rotate(70deg);}}
+
+  /* PUSH-UP: hands planted under shoulders, straight body pivots on the toes, elbows flex forward-of-upper-arm */
+  .anim-pushup .rig{animation:pu-rig 1.5s ease-in-out infinite;}
+  .anim-pushup .bodyRotate{animation:pu-body 1.5s ease-in-out infinite;}
+  .anim-pushup .armL,.anim-pushup .armR{animation:pu-arm 1.5s ease-in-out infinite;}
+  .anim-pushup .elbowL,.anim-pushup .elbowR{animation:pu-elbow 1.5s ease-in-out infinite;}
+  @keyframes pu-rig{0%,100%{transform:translate(0,34px);}50%{transform:translate(2.4px,40px);}}
+  @keyframes pu-body{0%,100%{transform:rotate(66deg);}50%{transform:rotate(72.6deg);}}
+  @keyframes pu-arm{0%,100%{transform:rotate(-66deg);}50%{transform:rotate(-23deg);}}
+  @keyframes pu-elbow{0%,100%{transform:rotate(0deg);}50%{transform:rotate(-85deg);}}
+
+  /* PLANK: forearm plank, upper arms vertical, forearms flat on the floor */
+  .anim-plank .bodyRotate{transform:rotate(78deg);}
+  .anim-plank .armL,.anim-plank .armR{transform:rotate(-78deg);}
+  .anim-plank .elbowL,.anim-plank .elbowR{transform:rotate(-90deg);}
+  .anim-plank .rig{animation:pl-rig 3s ease-in-out infinite;}
+  @keyframes pl-rig{0%,100%{transform:translate(3.8px,45px);}50%{transform:translate(3.8px,44px);}}
+
+  /* SIDE PLANK: support arm straight to the floor, top arm reaches to the ceiling, hips breathe */
+  .anim-sideplank .bodyRotate{transform:rotate(66deg);}
+  .anim-sideplank .armL{transform:rotate(-66deg);}
+  .anim-sideplank .armR{transform:rotate(114deg);}
+  .anim-sideplank .rig{animation:sp-rig 3s ease-in-out infinite;}
+  @keyframes sp-rig{0%,100%{transform:translate(0,34px);}50%{transform:translate(0,32.5px);}}
+
+  /* SIT-UP: lying on back, knees bent ~90 with feet on the floor, torso curls up, arms reach toward the knees */
+  .anim-situp .rig{transform:translate(20px,55px);}
+  .anim-situp .legL,.anim-situp .legR{transform:rotate(-135deg);}
+  .anim-situp .kneeL,.anim-situp .kneeR{transform:rotate(90deg);}
+  .anim-situp .armL,.anim-situp .armR{transform:rotate(-90deg);}
+  .anim-situp .upperBody{animation:su-ub 1.8s ease-in-out infinite;}
+  @keyframes su-ub{0%,100%{transform:rotate(-84deg);}50%{transform:rotate(22deg);}}
+
+  /* TWIST: V-sit, leaning back, feet hovering, clasped arms sweep side to side (2D stand-in) */
+  .anim-twist .rig{transform:translate(0,55px);}
+  .anim-twist .upperBody{transform:rotate(-30deg);}
+  .anim-twist .legL,.anim-twist .legR{transform:rotate(-120deg);}
+  .anim-twist .kneeL,.anim-twist .kneeR{transform:rotate(90deg);}
+  .anim-twist .elbowL,.anim-twist .elbowR{transform:rotate(-20deg);}
+  .anim-twist .armL,.anim-twist .armR{animation:tw-arm 1.6s ease-in-out infinite;}
+  @keyframes tw-arm{0%,100%{transform:rotate(-40deg);}50%{transform:rotate(-80deg);}}
+
+  /* JUMPING JACK: arms sweep overhead, legs open (scissor in side view), body hops */
+  .anim-jumpingjack .rig{animation:jj-rig 1s ease-in-out infinite;}
+  .anim-jumpingjack .armL,.anim-jumpingjack .armR{animation:jj-arm 1s ease-in-out infinite;}
+  .anim-jumpingjack .legL{animation:jj-legL 1s ease-in-out infinite;}
+  .anim-jumpingjack .legR{animation:jj-legR 1s ease-in-out infinite;}
+  @keyframes jj-rig{0%,100%{transform:translateY(0);}50%{transform:translateY(-12px);}}
+  @keyframes jj-arm{0%,100%{transform:rotate(4deg);}50%{transform:rotate(-172deg);}}
+  @keyframes jj-legL{0%,100%{transform:rotate(0deg);}50%{transform:rotate(-16deg);}}
+  @keyframes jj-legR{0%,100%{transform:rotate(0deg);}50%{transform:rotate(16deg);}}
+
+  /* HIGH KNEES: thigh to horizontal, shin vertical, opposite arm drives forward with elbows at 90 */
+  .anim-highknees .upperBody{transform:rotate(8deg);}
+  .anim-highknees .elbowL,.anim-highknees .elbowR{transform:rotate(-80deg);}
+  .anim-highknees .rig{animation:hk-rig .7s ease-in-out infinite;}
+  .anim-highknees .legL{animation:hk-legL .7s ease-in-out infinite;}
+  .anim-highknees .kneeL{animation:hk-kneeL .7s ease-in-out infinite;}
+  .anim-highknees .legR{animation:hk-legR .7s ease-in-out infinite;}
+  .anim-highknees .kneeR{animation:hk-kneeR .7s ease-in-out infinite;}
+  .anim-highknees .armL{animation:hk-armL .7s ease-in-out infinite;}
+  .anim-highknees .armR{animation:hk-armR .7s ease-in-out infinite;}
+  @keyframes hk-rig{0%,50%,100%{transform:translateY(0);}25%,75%{transform:translateY(-5px);}}
+  @keyframes hk-legL{0%,50%,100%{transform:rotate(0deg);}25%{transform:rotate(-90deg);}}
+  @keyframes hk-kneeL{0%,50%,100%{transform:rotate(0deg);}25%{transform:rotate(90deg);}}
+  @keyframes hk-legR{0%,50%,100%{transform:rotate(0deg);}75%{transform:rotate(-90deg);}}
+  @keyframes hk-kneeR{0%,50%,100%{transform:rotate(0deg);}75%{transform:rotate(90deg);}}
+  @keyframes hk-armL{0%,50%,100%{transform:rotate(-10deg);}25%{transform:rotate(40deg);}75%{transform:rotate(-60deg);}}
+  @keyframes hk-armR{0%,50%,100%{transform:rotate(-10deg);}25%{transform:rotate(-60deg);}75%{transform:rotate(40deg);}}
+
+  /* MOUNTAIN CLIMBER: straight-arm plank, alternate knees drive under the chest, back leg stays straight */
+  .anim-mountainclimber .rig{transform:translate(0,34px);}
+  .anim-mountainclimber .bodyRotate{transform:rotate(66deg);}
+  .anim-mountainclimber .armL,.anim-mountainclimber .armR{transform:rotate(-66deg);}
+  .anim-mountainclimber .legL{animation:mc-legL .8s ease-in-out infinite;}
+  .anim-mountainclimber .kneeL{animation:mc-kneeL .8s ease-in-out infinite;}
+  .anim-mountainclimber .legR{animation:mc-legR .8s ease-in-out infinite;}
+  .anim-mountainclimber .kneeR{animation:mc-kneeR .8s ease-in-out infinite;}
+  @keyframes mc-legL{0%,50%,100%{transform:rotate(0deg);}25%{transform:rotate(-126deg);}}
+  @keyframes mc-kneeL{0%,50%,100%{transform:rotate(0deg);}25%{transform:rotate(133deg);}}
+  @keyframes mc-legR{0%,50%,100%{transform:rotate(0deg);}75%{transform:rotate(-126deg);}}
+  @keyframes mc-kneeR{0%,50%,100%{transform:rotate(0deg);}75%{transform:rotate(133deg);}}
+
+  /* BURPEE: stand > squat hands down > kick to plank > hop feet in > jump with arms overhead */
+  .anim-burpee .rig{animation:bp-rig 2.6s ease-in-out infinite;}
+  .anim-burpee .bodyRotate{animation:bp-body 2.6s ease-in-out infinite;}
+  .anim-burpee .upperBody{animation:bp-ub 2.6s ease-in-out infinite;}
+  .anim-burpee .legL,.anim-burpee .legR{animation:bp-leg 2.6s ease-in-out infinite;}
+  .anim-burpee .kneeL,.anim-burpee .kneeR{animation:bp-knee 2.6s ease-in-out infinite;}
+  .anim-burpee .armL,.anim-burpee .armR{animation:bp-arm 2.6s ease-in-out infinite;}
+  @keyframes bp-rig{0%{transform:translate(0,0);}18%{transform:translate(-36px,26px);}36%,50%{transform:translate(0,34px);}62%{transform:translate(-36px,26px);}78%{transform:translate(0,0);}84%{transform:translate(0,-18px);}92%,100%{transform:translate(0,0);}}
+  @keyframes bp-body{0%,18%{transform:rotate(0deg);}36%,50%{transform:rotate(66deg);}62%,100%{transform:rotate(0deg);}}
+  @keyframes bp-ub{0%{transform:rotate(0deg);}18%{transform:rotate(68deg);}36%,50%{transform:rotate(0deg);}62%{transform:rotate(68deg);}78%,100%{transform:rotate(0deg);}}
+  @keyframes bp-leg{0%{transform:rotate(0deg);}18%{transform:rotate(-80deg);}36%,50%{transform:rotate(0deg);}62%{transform:rotate(-80deg);}78%,100%{transform:rotate(0deg);}}
+  @keyframes bp-knee{0%{transform:rotate(0deg);}18%{transform:rotate(65deg);}36%,50%{transform:rotate(0deg);}62%{transform:rotate(65deg);}78%,100%{transform:rotate(0deg);}}
+  @keyframes bp-arm{0%{transform:rotate(4deg);}18%{transform:rotate(-73deg);}36%,50%{transform:rotate(-66deg);}62%{transform:rotate(-73deg);}78%{transform:rotate(-100deg);}84%,92%{transform:rotate(-172deg);}100%{transform:rotate(4deg);}}
+
+  /* ARM CURL: upper arm pinned at the side, forearm folds forward and up */
+  .anim-curlArm .armL,.anim-curlArm .armR{transform:rotate(5deg);}
+  .anim-curlArm .elbowL,.anim-curlArm .elbowR{animation:cu-elbow 1.6s ease-in-out infinite;}
+  @keyframes cu-elbow{0%,100%{transform:rotate(0deg);}50%{transform:rotate(-135deg);}}
+
+  /* OVERHEAD PRESS: rack position (forearm vertical) to full lockout overhead */
+  .anim-pressArm .armL,.anim-pressArm .armR{animation:pr-arm 1.6s ease-in-out infinite;}
+  .anim-pressArm .elbowL,.anim-pressArm .elbowR{animation:pr-elbow 1.6s ease-in-out infinite;}
+  @keyframes pr-arm{0%,100%{transform:rotate(-70deg);}50%{transform:rotate(-172deg);}}
+  @keyframes pr-elbow{0%,100%{transform:rotate(-100deg);}50%{transform:rotate(0deg);}}
+
+  /* ROW: hip hinge with soft knees, arms hang then elbows drive back, forearms stay vertical */
+  .anim-rowArm .rig{transform:translate(-8px,2px);}
+  .anim-rowArm .upperBody{transform:rotate(45deg);}
+  .anim-rowArm .legL,.anim-rowArm .legR{transform:rotate(-20deg);}
+  .anim-rowArm .kneeL,.anim-rowArm .kneeR{transform:rotate(25deg);}
+  .anim-rowArm .armL,.anim-rowArm .armR{animation:rw-arm 1.4s ease-in-out infinite;}
+  .anim-rowArm .elbowL,.anim-rowArm .elbowR{animation:rw-elbow 1.4s ease-in-out infinite;}
+  @keyframes rw-arm{0%,100%{transform:rotate(-45deg);}50%{transform:rotate(25deg);}}
+  @keyframes rw-elbow{0%,100%{transform:rotate(0deg);}50%{transform:rotate(-70deg);}}
+
+  /* DIP: hands on a chair behind the hips, legs out front, elbows bend BACK as the body lowers */
+  .anim-dip .rig{animation:dp-rig 1.6s ease-in-out infinite;}
+  .anim-dip .legL,.anim-dip .legR{animation:dp-leg 1.6s ease-in-out infinite;}
+  .anim-dip .armL,.anim-dip .armR{animation:dp-arm 1.6s ease-in-out infinite;}
+  .anim-dip .elbowL,.anim-dip .elbowR{animation:dp-elbow 1.6s ease-in-out infinite;}
+  @keyframes dp-rig{0%,100%{transform:translateY(21px);}50%{transform:translateY(32px);}}
+  @keyframes dp-leg{0%,100%{transform:rotate(-51deg);}50%{transform:rotate(-64deg);}}
+  @keyframes dp-arm{0%,100%{transform:rotate(0deg);}50%{transform:rotate(50deg);}}
+  @keyframes dp-elbow{0%,100%{transform:rotate(0deg);}50%{transform:rotate(-80deg);}}
+
+  /* PULL-UP: dead hang to chin over bar (hands stay on the bar) */
+  .anim-pullup .legL,.anim-pullup .legR{transform:rotate(4deg);}
+  .anim-pullup .kneeL,.anim-pullup .kneeR{transform:rotate(20deg);}
+  .anim-pullup .rig{animation:pv-rig 2.2s ease-in-out infinite;}
+  .anim-pullup .armL,.anim-pullup .armR{animation:pv-arm 2.2s ease-in-out infinite;}
+  .anim-pullup .elbowL,.anim-pullup .elbowR{animation:pv-elbow 2.2s ease-in-out infinite;}
+  @keyframes pv-rig{0%,100%{transform:translateY(12px);}50%{transform:translateY(-11px);}}
+  @keyframes pv-arm{0%,100%{transform:rotate(-172deg);}50%{transform:rotate(-110deg);}}
+  @keyframes pv-elbow{0%,100%{transform:rotate(0deg);}50%{transform:rotate(-125deg);}}
+
+  /* HIP BRIDGE: lying on back, feet planted, hips lift until shoulders-hips-knees are one line */
+  .anim-bridge .armL,.anim-bridge .armR{transform:rotate(0deg);}
+  .anim-bridge .rig{animation:br-rig 2.2s ease-in-out infinite;}
+  .anim-bridge .bodyRotate{animation:br-body 2.2s ease-in-out infinite;}
+  .anim-bridge .legL,.anim-bridge .legR{animation:br-leg 2.2s ease-in-out infinite;}
+  .anim-bridge .kneeL,.anim-bridge .kneeR{animation:br-knee 2.2s ease-in-out infinite;}
+  @keyframes br-rig{0%,100%{transform:translate(28px,55px);}50%{transform:translate(25.5px,39.5px);}}
+  @keyframes br-body{0%,100%{transform:rotate(-90deg);}50%{transform:rotate(-108deg);}}
+  @keyframes br-leg{0%,100%{transform:rotate(-45deg);}50%{transform:rotate(0deg);}}
+  @keyframes br-knee{0%,100%{transform:rotate(97deg);}50%{transform:rotate(83deg);}}
+
+  /* STEP-UP / STAIRS: alternating knee drive to a step, gentle arm swing */
+  .anim-stepup .upperBody{transform:rotate(6deg);}
+  .anim-stepup .elbowL,.anim-stepup .elbowR{transform:rotate(-60deg);}
+  .anim-stepup .rig{animation:st-rig 1.6s ease-in-out infinite;}
+  .anim-stepup .legL{animation:st-legL 1.6s ease-in-out infinite;}
+  .anim-stepup .kneeL{animation:st-kneeL 1.6s ease-in-out infinite;}
+  .anim-stepup .legR{animation:st-legR 1.6s ease-in-out infinite;}
+  .anim-stepup .kneeR{animation:st-kneeR 1.6s ease-in-out infinite;}
+  .anim-stepup .armL{animation:st-armL 1.6s ease-in-out infinite;}
+  .anim-stepup .armR{animation:st-armR 1.6s ease-in-out infinite;}
+  @keyframes st-rig{0%,50%,100%{transform:translateY(0);}25%,75%{transform:translateY(-4px);}}
+  @keyframes st-legL{0%,50%,100%{transform:rotate(0deg);}25%{transform:rotate(-65deg);}}
+  @keyframes st-kneeL{0%,50%,100%{transform:rotate(0deg);}25%{transform:rotate(70deg);}}
+  @keyframes st-legR{0%,50%,100%{transform:rotate(0deg);}75%{transform:rotate(-65deg);}}
+  @keyframes st-kneeR{0%,50%,100%{transform:rotate(0deg);}75%{transform:rotate(70deg);}}
+  @keyframes st-armL{0%,50%,100%{transform:rotate(0deg);}25%{transform:rotate(25deg);}75%{transform:rotate(-30deg);}}
+  @keyframes st-armR{0%,50%,100%{transform:rotate(0deg);}25%{transform:rotate(-30deg);}75%{transform:rotate(25deg);}}
+
+  /* STATIC STRETCH: standing tall, arms overhead, gentle lean */
+  .anim-stretch .armL,.anim-stretch .armR{transform:rotate(-172deg);}
+  .anim-stretch .upperBody{animation:sr-ub 3s ease-in-out infinite;}
+  @keyframes sr-ub{0%,100%{transform:rotate(-6deg);}50%{transform:rotate(6deg);}}
+
+  /* FORWARD FOLD: hinge at the hips (hips shift back), arms hang toward the floor */
+  .anim-forwardfold .rig{animation:ff-rig 3s ease-in-out infinite;}
+  .anim-forwardfold .upperBody{animation:ff-ub 3s ease-in-out infinite;}
+  .anim-forwardfold .armL,.anim-forwardfold .armR{animation:ff-arm 3s ease-in-out infinite;}
+  @keyframes ff-rig{0%,100%{transform:translate(0,0);}50%{transform:translate(-12px,0);}}
+  @keyframes ff-ub{0%,100%{transform:rotate(0deg);}50%{transform:rotate(108deg);}}
+  @keyframes ff-arm{0%,100%{transform:rotate(0deg);}50%{transform:rotate(-108deg);}}
+
+  /* CAT-COW: all fours, hands under shoulders, knees under hips, spine rocks while hands stay planted */
+  .anim-catcow .rig{transform:translate(0,27px);}
+  .anim-catcow .bodyRotate{transform:rotate(75deg);}
+  .anim-catcow .legL,.anim-catcow .legR{transform:rotate(-75deg);}
+  .anim-catcow .kneeL,.anim-catcow .kneeR{transform:rotate(90deg);}
+  .anim-catcow .upperBody{animation:cc-ub 2.4s ease-in-out infinite;}
+  .anim-catcow .armL,.anim-catcow .armR{animation:cc-arm 2.4s ease-in-out infinite;}
+  @keyframes cc-ub{0%,100%{transform:rotate(8deg);}50%{transform:rotate(-8deg);}}
+  @keyframes cc-arm{0%,100%{transform:rotate(-83deg);}50%{transform:rotate(-67deg);}}
+
+  /* SHOULDER ROLL: arms swing in a slow circle, elbows soft */
+  .anim-shoulderroll .armL{animation:shr-a 2s ease-in-out infinite;}
+  .anim-shoulderroll .armR{animation:shr-a 2s ease-in-out infinite reverse;}
+  @keyframes shr-a{0%,100%{transform:rotate(-14deg);}50%{transform:rotate(16deg);}}
+
+  /* JUMP ROPE: elbows tucked at 90, wrists circle, small hops with heels flicking back */
+  .anim-jumprope .armL,.anim-jumprope .armR{transform:rotate(8deg);}
+  .anim-jumprope .rig{animation:jr-rig .5s ease-in-out infinite;}
+  .anim-jumprope .elbowL,.anim-jumprope .elbowR{animation:jr-elbow .5s ease-in-out infinite;}
+  .anim-jumprope .kneeL,.anim-jumprope .kneeR{animation:jr-knee .5s ease-in-out infinite;}
+  @keyframes jr-rig{0%,100%{transform:translateY(0);}50%{transform:translateY(-6px);}}
+  @keyframes jr-elbow{0%,100%{transform:rotate(-70deg);}50%{transform:rotate(-95deg);}}
+  @keyframes jr-knee{0%,100%{transform:rotate(0deg);}50%{transform:rotate(25deg);}}
+
+  /* DOWNWARD DOG: inverted V, hands and feet planted, hips highest, arms and legs straight */
+  .anim-downdog .rig{animation:dd-rig 3s ease-in-out infinite;}
+  .anim-downdog .upperBody{transform:rotate(112deg);}
+  .anim-downdog .armL,.anim-downdog .armR{transform:rotate(-162deg);}
+  .anim-downdog .legL,.anim-downdog .legR{transform:rotate(35deg);}
+  @keyframes dd-rig{0%,100%{transform:translate(-20px,10px);}50%{transform:translate(-20px,8px);}}
+
+  /* CHILD'S POSE: sit back on the heels, torso folded over the thighs, arms long on the floor */
+  .anim-childspose .rig{animation:cp-rig 4s ease-in-out infinite;}
+  .anim-childspose .upperBody{transform:rotate(100deg);}
+  .anim-childspose .armL,.anim-childspose .armR{transform:rotate(-185deg);}
+  .anim-childspose .legL,.anim-childspose .legR{transform:rotate(-58deg);}
+  .anim-childspose .kneeL,.anim-childspose .kneeR{transform:rotate(148deg);}
+  @keyframes cp-rig{0%,100%{transform:translate(-30px,41px);}50%{transform:translate(-30px,39.5px);}}
+
+  /* COBRA: face down, legs flat behind, hands press the chest up while the hips stay on the floor */
+  .anim-cobra .rig{transform:translate(0,55px);}
+  .anim-cobra .legL,.anim-cobra .legR{transform:rotate(90deg);}
+  .anim-cobra .upperBody{animation:cb-ub 3.2s ease-in-out infinite;}
+  .anim-cobra .armL,.anim-cobra .armR{animation:cb-arm 3.2s ease-in-out infinite;}
+  .anim-cobra .elbowL,.anim-cobra .elbowR{animation:cb-elbow 3.2s ease-in-out infinite;}
+  @keyframes cb-ub{0%,100%{transform:rotate(80deg);}50%{transform:rotate(55deg);}}
+  @keyframes cb-arm{0%,100%{transform:rotate(-9deg);}50%{transform:rotate(-11deg);}}
+  @keyframes cb-elbow{0%,100%{transform:rotate(-153deg);}50%{transform:rotate(-92deg);}}
+
+  /* WARRIOR II: front knee bent 90 over the ankle, back leg straight, arms level front and back */
+  .anim-warrior .rig{animation:wr-rig 3s ease-in-out infinite;}
+  .anim-warrior .legL{transform:rotate(-85deg);}
+  .anim-warrior .kneeL{transform:rotate(85deg);}
+  .anim-warrior .legR{transform:rotate(58deg);}
+  .anim-warrior .armL{transform:rotate(-90deg);}
+  .anim-warrior .armR{transform:rotate(90deg);}
+  @keyframes wr-rig{0%,100%{transform:translate(0,27px);}50%{transform:translate(0,26px);}}
+
+  /* TREE: stand on one leg, lifted knee open, foot tucked against the standing thigh, arms overhead */
+  .anim-tree .legL{transform:rotate(-70deg);}
+  .anim-tree .kneeL{transform:rotate(130deg);}
+  .anim-tree .armL,.anim-tree .armR{transform:rotate(-172deg);}
+  .anim-tree .rig{animation:tr-rig 3.4s ease-in-out infinite;}
+  @keyframes tr-rig{0%,100%{transform:translateX(-1.5px);}50%{transform:translateX(1.5px);}}
+
+  /* SUN SALUTATION: arms up > fold > plank > cobra > down dog > arms up */
+  .anim-sunflow .rig{animation:sn-rig 8s ease-in-out infinite;}
+  .anim-sunflow .bodyRotate{animation:sn-body 8s ease-in-out infinite;}
+  .anim-sunflow .upperBody{animation:sn-ub 8s ease-in-out infinite;}
+  .anim-sunflow .legL,.anim-sunflow .legR{animation:sn-leg 8s ease-in-out infinite;}
+  .anim-sunflow .armL,.anim-sunflow .armR{animation:sn-arm 8s ease-in-out infinite;}
+  .anim-sunflow .elbowL,.anim-sunflow .elbowR{animation:sn-elbow 8s ease-in-out infinite;}
+  @keyframes sn-rig{0%{transform:translate(0,0);}14%{transform:translate(-12px,0);}30%{transform:translate(0,34px);}46%{transform:translate(0,55px);}64%{transform:translate(-20px,10px);}82%,100%{transform:translate(0,0);}}
+  @keyframes sn-body{0%,14%{transform:rotate(0deg);}30%{transform:rotate(66deg);}46%,100%{transform:rotate(0deg);}}
+  @keyframes sn-ub{0%{transform:rotate(0deg);}14%{transform:rotate(108deg);}30%{transform:rotate(0deg);}46%{transform:rotate(55deg);}64%{transform:rotate(112deg);}82%,100%{transform:rotate(0deg);}}
+  @keyframes sn-leg{0%,30%{transform:rotate(0deg);}46%{transform:rotate(90deg);}64%{transform:rotate(35deg);}82%,100%{transform:rotate(0deg);}}
+  @keyframes sn-arm{0%{transform:rotate(-172deg);}14%{transform:rotate(-108deg);}30%{transform:rotate(-66deg);}46%{transform:rotate(-11deg);}64%{transform:rotate(-162deg);}82%,100%{transform:rotate(-172deg);}}
+  @keyframes sn-elbow{0%,30%{transform:rotate(0deg);}46%{transform:rotate(-92deg);}64%,100%{transform:rotate(0deg);}}
+
+  /* WALL SIT: back flat, thighs level, shins vertical */
+  .anim-wallsit .legL,.anim-wallsit .legR{transform:rotate(-88deg);}
+  .anim-wallsit .kneeL,.anim-wallsit .kneeR{transform:rotate(88deg);}
+  .anim-wallsit .armL,.anim-wallsit .armR{transform:rotate(-25deg);}
+  .anim-wallsit .rig{animation:ws-rig 3s ease-in-out infinite;}
+  @keyframes ws-rig{0%,100%{transform:translateY(29px);}50%{transform:translateY(28px);}}
+
+  /* LEG RAISE: lying on back, straight legs lift to vertical and lower with control */
+  .anim-legraise .rig{transform:translate(28px,55px);}
+  .anim-legraise .bodyRotate{transform:rotate(-90deg);}
+  .anim-legraise .legL,.anim-legraise .legR{animation:lr-leg 2.4s ease-in-out infinite;}
+  @keyframes lr-leg{0%,100%{transform:rotate(0deg);}50%{transform:rotate(-85deg);}}
+
+  /* HAMSTRING STRETCH: seated, legs straight, hinge forward from the hips reaching for the toes */
+  .anim-hamstring .rig{transform:translate(-15px,55px);}
+  .anim-hamstring .legL,.anim-hamstring .legR{transform:rotate(-90deg);}
+  .anim-hamstring .upperBody{animation:hm-ub 4s ease-in-out infinite;}
+  .anim-hamstring .armL,.anim-hamstring .armR{animation:hm-arm 4s ease-in-out infinite;}
+  @keyframes hm-ub{0%,100%{transform:rotate(0deg);}50%{transform:rotate(75deg);}}
+  @keyframes hm-arm{0%,100%{transform:rotate(-85deg);}50%{transform:rotate(-160deg);}}
+
+  /* HIP FLEXOR STRETCH: half-kneeling lunge, back knee down, hips press forward, arms reach up */
+  .anim-hipflexor .legL{transform:rotate(-85deg);}
+  .anim-hipflexor .kneeL{transform:rotate(85deg);}
+  .anim-hipflexor .legR{transform:rotate(10deg);}
+  .anim-hipflexor .kneeR{transform:rotate(80deg);}
+  .anim-hipflexor .armL,.anim-hipflexor .armR{transform:rotate(-172deg);}
+  .anim-hipflexor .rig{animation:hf-rig 4s ease-in-out infinite;}
+  .anim-hipflexor .upperBody{animation:hf-ub 4s ease-in-out infinite;}
+  @keyframes hf-rig{0%,100%{transform:translate(0,27px);}50%{transform:translate(4px,27px);}}
+  @keyframes hf-ub{0%,100%{transform:rotate(0deg);}50%{transform:rotate(-6deg);}}
+</style>
+
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand"><span class="dot"></span>ON TRACK <small>// SESSION BUILDER</small></div>
+  </header>
+
+  <main id="main">
+    <div class="loading-wrap" id="loading">
+      <div class="spinner"></div>
+      <div>LOADING ON TRACK...</div>
+    </div>
+  </main>
+
+  <nav class="tabbar" id="tabbar" style="display:none;">
+    <div class="tab active" data-view="today"><span class="glyph">&#9673;</span>TODAY</div>
+    <div class="tab" data-view="library"><span class="glyph">&#9776;</span>LIBRARY</div>
+    <div class="tab" data-view="profiles"><span class="glyph">&#9881;</span>PROFILES</div>
+    <div class="tab" data-view="history"><span class="glyph">&#9202;</span>LOG</div>
+  </nav>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="player-overlay" id="playerOverlay">
+  <div class="player-top">
+    <div class="player-progress" id="pStepLabel"></div>
+    <div class="player-phase" id="pPhaseLabel"></div>
+    <div class="player-name" id="pNameLabel"></div>
+  </div>
+  <div class="player-mid">
+    <div class="player-illustration" id="pIllustration" style="width:150px;height:200px;"></div>
+    <div class="player-timer" id="pTimerLabel">--</div>
+    <div class="player-setsreps" id="pSetsRepsLabel"></div>
+    <div class="player-next" id="pNextLabel"></div>
+  </div>
+  <div class="player-bottom" id="pBottomControls"></div>
+</div>
+
+<script>
+/* ---------------- Data layer ---------------- */
+const CATEGORIES = ["strength","cardio","core","mobility","yoga"];
+const CAT_LABEL = {strength:"Strength", cardio:"Cardio", core:"Core", mobility:"Mobility", yoga:"Yoga"};
+const EQUIPMENT_OPTIONS = ["Bodyweight","Dumbbells","Kettlebell","Resistance Band","Chair/Bench","Wall","Jump rope","Stairs","Pull-up Bar"];
+
+const PATTERN_OPTIONS = [
+  {key:"squat", label:"Squat / knee bend"},
+  {key:"lunge", label:"Lunge"},
+  {key:"pushup", label:"Push-up"},
+  {key:"plank", label:"Plank hold"},
+  {key:"sideplank", label:"Side plank hold"},
+  {key:"situp", label:"Sit-up / crunch"},
+  {key:"twist", label:"Seated twist"},
+  {key:"jumpingjack", label:"Jumping jack"},
+  {key:"highknees", label:"Running / high knees"},
+  {key:"mountainclimber", label:"Mountain climber"},
+  {key:"burpee", label:"Burpee"},
+  {key:"curlArm", label:"Arm curl"},
+  {key:"pressArm", label:"Overhead press"},
+  {key:"rowArm", label:"Row / pull"},
+  {key:"dip", label:"Dip"},
+  {key:"pullup", label:"Pull-up"},
+  {key:"bridge", label:"Hip bridge"},
+  {key:"stepup", label:"Step-up / stair"},
+  {key:"stretch", label:"Static stretch"},
+  {key:"forwardfold", label:"Forward fold"},
+  {key:"catcow", label:"Cat-cow flow"},
+  {key:"shoulderroll", label:"Shoulder roll"},
+  {key:"jumprope", label:"Jump rope"},
+  {key:"downdog", label:"Downward dog"},
+  {key:"childspose", label:"Child's pose"},
+  {key:"cobra", label:"Cobra pose"},
+  {key:"warrior", label:"Warrior pose"},
+  {key:"tree", label:"Tree pose"},
+  {key:"sunflow", label:"Sun salutation flow"},
+  {key:"wallsit", label:"Wall sit"},
+  {key:"legraise", label:"Leg raise (lying)"},
+  {key:"hamstring", label:"Seated hamstring stretch"},
+  {key:"hipflexor", label:"Hip flexor lunge stretch"},
+];
+const PATTERN_MIGRATE_BY_NAME = {"Wall Sit":["squat","wallsit"],"Leg Raises":["situp","legraise"],"Hamstring Stretch":["stretch","hamstring"],"Hip Flexor Stretch":["stretch","hipflexor"]};
+const PATTERN_FALLBACK_BY_CATEGORY = { strength:"squat", cardio:"jumpingjack", core:"situp", mobility:"stretch", yoga:"downdog" };
+function patternForExercise(ex){
+  return ex.pattern || PATTERN_FALLBACK_BY_CATEGORY[ex.category] || "squat";
+}
+function buildFigureSVG(pattern, sizeClass){
+  return `<svg class="illustration ${sizeClass||''} anim-${pattern}" viewBox="0 0 120 160" preserveAspectRatio="xMidYMid meet">
+    <g class="rig">
+      <g transform="translate(60,90)">
+        <g class="bodyRotate">
+          <g class="upperBody">
+            <line class="seg seg-torso" x1="0" y1="0" x2="0" y2="-50"/>
+            <g transform="translate(0,-50)">
+              <circle class="seg seg-head" cx="0" cy="-14" r="9"/>
+              <g class="armL">
+                <line class="seg seg-upperarmL" x1="0" y1="0" x2="-3" y2="22"/>
+                <g transform="translate(-3,22)">
+                  <g class="elbowL">
+                    <line class="seg seg-forearmL" x1="0" y1="0" x2="-2" y2="21"/>
+                  </g>
+                </g>
+              </g>
+              <g class="armR">
+                <line class="seg seg-upperarmR" x1="0" y1="0" x2="3" y2="22"/>
+                <g transform="translate(3,22)">
+                  <g class="elbowR">
+                    <line class="seg seg-forearmR" x1="0" y1="0" x2="2" y2="21"/>
+                  </g>
+                </g>
+              </g>
+            </g>
+          </g>
+          <g class="legL">
+            <line class="seg seg-thighL" x1="0" y1="0" x2="-3" y2="30"/>
+            <g transform="translate(-3,30)">
+              <g class="kneeL">
+                <line class="seg seg-calfL" x1="0" y1="0" x2="-2" y2="27"/>
+              </g>
+            </g>
+          </g>
+          <g class="legR">
+            <line class="seg seg-thighR" x1="0" y1="0" x2="3" y2="30"/>
+            <g transform="translate(3,30)">
+              <g class="kneeR">
+                <line class="seg seg-calfR" x1="0" y1="0" x2="2" y2="27"/>
+              </g>
+            </g>
+          </g>
+        </g>
+      </g>
+    </g>
+  </svg>`;
+}
+
+const DEFAULT_EXERCISES = [
+  // Strength
+  {name:"Push-ups", category:"strength", duration:5, setsReps:"3 x 12", equipment:["Bodyweight"], pattern:"pushup"},
+  {name:"Bodyweight Squats", category:"strength", duration:5, setsReps:"3 x 15", equipment:["Bodyweight"], pattern:"squat"},
+  {name:"Walking Lunges", category:"strength", duration:6, setsReps:"3 x 10/side", equipment:["Bodyweight"], pattern:"lunge"},
+  {name:"Dumbbell Rows", category:"strength", duration:6, setsReps:"3 x 12", equipment:["Dumbbells"], pattern:"rowArm"},
+  {name:"Shoulder Press", category:"strength", duration:5, setsReps:"3 x 10", equipment:["Dumbbells"], pattern:"pressArm"},
+  {name:"Glute Bridges", category:"strength", duration:4, setsReps:"3 x 15", equipment:["Bodyweight"], pattern:"bridge"},
+  {name:"Bicep Curls", category:"strength", duration:4, setsReps:"3 x 12", equipment:["Dumbbells"], pattern:"curlArm"},
+  {name:"Tricep Dips", category:"strength", duration:5, setsReps:"3 x 12", equipment:["Chair/Bench"], pattern:"dip"},
+  {name:"Goblet Squats", category:"strength", duration:5, setsReps:"3 x 12", equipment:["Kettlebell"], pattern:"squat"},
+  {name:"Banded Rows", category:"strength", duration:4, setsReps:"3 x 15", equipment:["Resistance Band"], pattern:"rowArm"},
+  {name:"Pull-ups", category:"strength", duration:5, setsReps:"4 x max", equipment:["Pull-up Bar"], pattern:"pullup"},
+  // Cardio
+  {name:"Jumping Jacks", category:"cardio", duration:4, setsReps:"3 min steady", equipment:["Bodyweight"], pattern:"jumpingjack"},
+  {name:"Burpees", category:"cardio", duration:6, setsReps:"4 x 10", equipment:["Bodyweight"], pattern:"burpee"},
+  {name:"Mountain Climbers", category:"cardio", duration:4, setsReps:"3 x 30s", equipment:["Bodyweight"], pattern:"mountainclimber"},
+  {name:"High Knees", category:"cardio", duration:3, setsReps:"3 x 30s", equipment:["Bodyweight"], pattern:"highknees"},
+  {name:"Jump Rope", category:"cardio", duration:8, setsReps:"Continuous", equipment:["Jump rope"], pattern:"jumprope"},
+  {name:"Stair Climbs", category:"cardio", duration:8, setsReps:"Continuous", equipment:["Stairs"], pattern:"stepup"},
+  // Core
+  {name:"Sit-ups", category:"core", duration:4, setsReps:"3 x 15", equipment:["Bodyweight"], pattern:"situp"},
+  {name:"Plank Hold", category:"core", duration:3, setsReps:"3 x 45s", equipment:["Bodyweight"], pattern:"plank"},
+  {name:"Russian Twists", category:"core", duration:4, setsReps:"3 x 20", equipment:["Bodyweight"], pattern:"twist"},
+  {name:"Bicycle Crunches", category:"core", duration:4, setsReps:"3 x 20", equipment:["Bodyweight"], pattern:"twist"},
+  {name:"Leg Raises", category:"core", duration:4, setsReps:"3 x 12", equipment:["Bodyweight"], pattern:"legraise"},
+  // Mobility
+  {name:"Hamstring Stretch", category:"mobility", duration:3, setsReps:"Hold 30s x 2", equipment:["Bodyweight"], pattern:"hamstring"},
+  {name:"Hip Flexor Stretch", category:"mobility", duration:3, setsReps:"Hold 30s x 2/side", equipment:["Bodyweight"], pattern:"hipflexor"},
+  {name:"Shoulder Rolls & Circles", category:"mobility", duration:2, setsReps:"2 min", equipment:["Bodyweight"], pattern:"shoulderroll"},
+  // Yoga (basic flow)
+  {name:"Downward Dog", category:"yoga", duration:2, setsReps:"Hold 45s", equipment:["Bodyweight"], pattern:"downdog"},
+  {name:"Forward Fold", category:"yoga", duration:2, setsReps:"Hold 30s", equipment:["Bodyweight"], pattern:"forwardfold"},
+  {name:"Cat-Cow Flow", category:"yoga", duration:2, setsReps:"10 slow breaths", equipment:["Bodyweight"], pattern:"catcow"},
+  {name:"Cobra Pose", category:"yoga", duration:2, setsReps:"Hold 20-30s x 2", equipment:["Bodyweight"], pattern:"cobra"},
+  {name:"Child's Pose", category:"yoga", duration:2, setsReps:"Hold 45s", equipment:["Bodyweight"], pattern:"childspose"},
+  {name:"Warrior II", category:"yoga", duration:3, setsReps:"Hold 30s/side", equipment:["Bodyweight"], pattern:"warrior"},
+  {name:"Tree Pose", category:"yoga", duration:2, setsReps:"Hold 30s/side", equipment:["Bodyweight"], pattern:"tree"},
+  {name:"Sun Salutation Flow", category:"yoga", duration:5, setsReps:"3-5 rounds", equipment:["Bodyweight"], pattern:"sunflow"},
+  // 7-Minute Workout stations (classic circuit, 30s work each)
+  {name:"Jumping Jacks (7-Min)", category:"cardio", duration:1, setsReps:"30s work / 10s rest", equipment:["Bodyweight"], seven:true, pattern:"jumpingjack"},
+  {name:"Wall Sit", category:"strength", duration:1, setsReps:"30s hold", equipment:["Wall"], seven:true, pattern:"wallsit"},
+  {name:"Push-ups (7-Min)", category:"strength", duration:1, setsReps:"30s work / 10s rest", equipment:["Bodyweight"], seven:true, pattern:"pushup"},
+  {name:"Abdominal Crunches", category:"core", duration:1, setsReps:"30s work / 10s rest", equipment:["Bodyweight"], seven:true, pattern:"situp"},
+  {name:"Step-up onto Chair", category:"cardio", duration:1, setsReps:"30s work / 10s rest", equipment:["Chair/Bench"], seven:true, pattern:"stepup"},
+  {name:"Squats (7-Min)", category:"strength", duration:1, setsReps:"30s work / 10s rest", equipment:["Bodyweight"], seven:true, pattern:"squat"},
+  {name:"Triceps Dip on Chair", category:"strength", duration:1, setsReps:"30s work / 10s rest", equipment:["Chair/Bench"], seven:true, pattern:"dip"},
+  {name:"Plank (7-Min)", category:"core", duration:1, setsReps:"30s hold", equipment:["Bodyweight"], seven:true, pattern:"plank"},
+  {name:"High Knees Running in Place", category:"cardio", duration:1, setsReps:"30s work / 10s rest", equipment:["Bodyweight"], seven:true, pattern:"highknees"},
+  {name:"Alternating Lunges", category:"strength", duration:1, setsReps:"30s work / 10s rest", equipment:["Bodyweight"], seven:true, pattern:"lunge"},
+  {name:"Push-up and Rotation", category:"strength", duration:1, setsReps:"30s work / 10s rest", equipment:["Bodyweight"], seven:true, pattern:"pushup"},
+  {name:"Side Plank", category:"core", duration:1, setsReps:"30s hold each side", equipment:["Bodyweight"], seven:true, pattern:"sideplank"},
+];
+
+const SEVEN_MIN_ORDER = [
+  "Jumping Jacks (7-Min)","Wall Sit","Push-ups (7-Min)","Abdominal Crunches","Step-up onto Chair",
+  "Squats (7-Min)","Triceps Dip on Chair","Plank (7-Min)","High Knees Running in Place",
+  "Alternating Lunges","Push-up and Rotation","Side Plank"
+];
+
+let exercises = [];
+let history = [];
+let profiles = [];
+let userEquipment = [];
+let session = { type:'standard', buildBy:'time', targetMinutes: 30, targetCount: 6, restSeconds: 10, yogaShuffle:false, categories: [], items: [] };
+let editingExerciseId = null;
+let exerciseFormEquipment = [];
+let editingProfileId = null;
+let profileFormOpen = false;
+let profileFormMode = 'random';
+let profileFormType = 'standard';
+let profileFormBuildBy = 'time';
+let profileFormCount = 6;
+let profileFormTargetMinutes = 20;
+let profileFormRestSeconds = 10;
+let profileFormName = '';
+let profileFormYogaShuffle = false;
+let profileFormCategories = [];
+let profileFormExerciseIds = [];
+
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+async function loadData(){
+  try{
+    const ex = await window.storage.get('exercises', false);
+    exercises = JSON.parse(ex.value);
+    // migrate legacy string equipment -> array
+    exercises.forEach(e=>{
+      if(typeof e.equipment === 'string') e.equipment = e.equipment ? [e.equipment] : [];
+      if(!Array.isArray(e.equipment)) e.equipment = [];
+      if(!e.pattern) e.pattern = PATTERN_FALLBACK_BY_CATEGORY[e.category] || 'squat';
+      const mig = PATTERN_MIGRATE_BY_NAME[e.name];
+      if(mig && e.pattern===mig[0]) e.pattern = mig[1];
+    });
+  }catch(e){
+    exercises = DEFAULT_EXERCISES.map(x => ({...x, id: uid()}));
+    await saveExercises();
+  }
+  try{
+    const h = await window.storage.get('history', false);
+    history = JSON.parse(h.value);
+  }catch(e){ history = []; }
+
+  try{
+    const p = await window.storage.get('profiles', false);
+    profiles = JSON.parse(p.value);
+  }catch(e){
+    // seed built-in 7-Minute Workout profile if the stations exist
+    const ids = SEVEN_MIN_ORDER.map(n => { const f = exercises.find(x=>x.name===n); return f?f.id:null; }).filter(Boolean);
+    profiles = ids.length===12 ? [{
+      id: uid(), name:"7 Minute Workout", mode:"fixed",
+      targetMinutes: 12, categories: [], exerciseIds: ids,
+      note:"Classic 12-station bodyweight circuit. ~7 min of work at 30s/station with brief rests — station durations are rounded to 1 min each for planning."
+    }] : [];
+    await saveProfiles();
+  }
+
+  try{
+    const ue = await window.storage.get('userEquipment', false);
+    userEquipment = JSON.parse(ue.value);
+  }catch(e){
+    userEquipment = []; // nothing selected by default — the person picks their own gear
+    await saveUserEquipment();
+  }
+}
+async function saveExercises(){
+  try{ await window.storage.set('exercises', JSON.stringify(exercises), false); }
+  catch(e){ console.error(e); showToast('Could not save — try again'); }
+}
+async function saveHistory(){
+  try{ await window.storage.set('history', JSON.stringify(history), false); }
+  catch(e){ console.error(e); showToast('Could not save — try again'); }
+}
+async function saveProfiles(){
+  try{ await window.storage.set('profiles', JSON.stringify(profiles), false); }
+  catch(e){ console.error(e); showToast('Could not save — try again'); }
+}
+async function saveUserEquipment(){
+  try{ await window.storage.set('userEquipment', JSON.stringify(userEquipment), false); }
+  catch(e){ console.error(e); showToast('Could not save — try again'); }
+}
+
+/* ---------------- Toast ---------------- */
+let toastTimer;
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=> t.classList.remove('show'), 2000);
+}
+
+/* ---------------- Navigation ---------------- */
+function setView(name){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+name).classList.add('active');
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active', t.dataset.view===name));
+  window.scrollTo(0,0);
+}
+
+/* ---------------- Equipment / pool helpers ---------------- */
+function equipmentOk(ex){
+  return (ex.equipment||[]).every(tag => userEquipment.includes(tag));
+}
+function poolFor(categories){
+  return exercises.filter(e => (categories.length===0 || categories.includes(e.category)) && equipmentOk(e));
+}
+function generateCombo(target, categories){
+  const pool = poolFor(categories);
+  if(pool.length===0) return [];
+  let best = null, bestDiff = Infinity;
+  for(let trial=0; trial<40; trial++){
+    const shuffled = [...pool].sort(()=>Math.random()-0.5);
+    let total = 0; const picked = [];
+    for(const ex of shuffled){
+      if(total + ex.duration <= target + 3){ picked.push(ex); total += ex.duration; }
+      if(total >= target - 2) break;
+    }
+    const diff = Math.abs(target - total);
+    if(diff < bestDiff && picked.length>0){ bestDiff = diff; best = picked; }
+    if(diff===0) break;
+  }
+  return (best||[]).map(e=>({...e, done:false}));
+}
+function generateComboByCount(count, categories){
+  const pool = poolFor(categories);
+  if(pool.length===0) return [];
+  const shuffled = [...pool].sort(()=>Math.random()-0.5);
+  return shuffled.slice(0, count).map(e=>({...e, done:false}));
+}
+function yogaPool(){
+  return exercises.filter(e => e.category==='yoga' && equipmentOk(e));
+}
+function generateYogaFlowSequential(buildBy, value){
+  const pool = yogaPool(); // kept in library order — a sensible pose-to-pose flow
+  if(pool.length===0) return [];
+  if(buildBy==='count'){
+    return pool.slice(0, value).map(e=>({...e, done:false}));
+  }
+  // buildBy === 'time': walk through in order, accumulating toward the target
+  let total = 0; const picked = [];
+  for(const ex of pool){
+    if(total + ex.duration <= value + 3){ picked.push(ex); total += ex.duration; }
+    if(total >= value - 2) break;
+  }
+  return picked.map(e=>({...e, done:false}));
+}
+function applyScaling(items, targetMinutes, restSeconds){
+  const n = items.length;
+  if(n===0) return items;
+  const totalSeconds = Math.round(targetMinutes*60);
+  const slot = Math.floor(totalSeconds/n);
+  let rest = restSeconds;
+  let work = slot - rest;
+  if(work < 10){ work = 10; rest = Math.max(0, slot-work); }
+  return items.map(e=>({
+    ...e,
+    workSeconds: work,
+    restSeconds: rest,
+    duration: +(work/60).toFixed(2),
+    setsReps: '1 set'
+  }));
+}
+function generateScaled(cfg){
+  let picked;
+  if(cfg.type==='yoga' && !cfg.yogaShuffle){
+    picked = yogaPool().slice(0, cfg.targetCount).map(e=>({...e}));
+  }else{
+    const cats = cfg.type==='yoga' ? ['yoga'] : cfg.categories;
+    const pool = poolFor(cats);
+    picked = [...pool].sort(()=>Math.random()-0.5).slice(0, cfg.targetCount).map(e=>({...e}));
+  }
+  if(picked.length===0) return [];
+  if(picked.length < cfg.targetCount) showToast(`Only ${picked.length} exercise${picked.length===1?'':'s'} match — scaling to that many`);
+  return applyScaling(picked, cfg.targetMinutes, cfg.restSeconds||10).map(e=>({...e, done:false}));
+}
+function generateItemsFor(cfg){
+  if(cfg.buildBy==='scaled') return generateScaled(cfg);
+  if(cfg.type==='yoga' && !cfg.yogaShuffle){
+    return generateYogaFlowSequential(cfg.buildBy, cfg.buildBy==='count' ? cfg.targetCount : cfg.targetMinutes);
+  }
+  const cats = cfg.type==='yoga' ? ['yoga'] : cfg.categories;
+  if(cfg.buildBy==='count') return generateComboByCount(cfg.targetCount, cats);
+  return generateCombo(cfg.targetMinutes, cats);
+}
+
+/* ---------------- Session actions ---------------- */
+function generateSession(){
+  const items = generateItemsFor(session);
+  if(items.length===0){ session.items=[]; renderToday(); showToast('Nothing matches — check your gear or library'); return; }
+  session.items = items;
+  renderToday();
+}
+function rescaleIfNeeded(){
+  if(session.buildBy==='scaled' && session.items.length>0){
+    session.items = applyScaling(session.items, session.targetMinutes, session.restSeconds);
+  }
+}
+function swapExercise(index){
+  const current = session.items[index];
+  const usedIds = new Set(session.items.map(i=>i.id));
+  const candidates = exercises.filter(e => e.category===current.category && equipmentOk(e) && !usedIds.has(e.id));
+  if(candidates.length===0){ showToast('No alternate exercise available for your gear'); return; }
+  const replacement = candidates[Math.floor(Math.random()*candidates.length)];
+  session.items[index] = {...replacement, done:false};
+  rescaleIfNeeded();
+  renderToday();
+}
+function removeSessionItem(index){
+  session.items.splice(index,1);
+  rescaleIfNeeded();
+  if(session.buildBy==='scaled') session.targetCount = session.items.length;
+  renderToday();
+}
+function moveSessionItem(index, dir){
+  const target = index + dir;
+  if(target < 0 || target >= session.items.length) return;
+  const tmp = session.items[index];
+  session.items[index] = session.items[target];
+  session.items[target] = tmp;
+  renderToday();
+}
+function addToSession(exId){
+  const ex = exercises.find(e=>e.id===exId);
+  if(!ex) return;
+  session.items.push({...ex, done:false});
+  rescaleIfNeeded();
+  if(session.buildBy==='scaled') session.targetCount = session.items.length;
+  renderToday();
+  showToast(ex.name + ' added to today');
+}
+function addRandomToSession(){
+  const cats = session.type==='yoga' ? ['yoga'] : session.categories;
+  const pool = poolFor(cats);
+  const usedIds = new Set(session.items.map(i=>i.id));
+  const candidates = pool.filter(e=>!usedIds.has(e.id));
+  if(candidates.length===0){ showToast('No more matching exercises to add — adjust gear or focus'); return; }
+  const pick = candidates[Math.floor(Math.random()*candidates.length)];
+  session.items.push({...pick, done:false});
+  rescaleIfNeeded();
+  if(session.buildBy==='scaled') session.targetCount = session.items.length;
+  renderToday();
+  showToast(pick.name + ' added to today');
+}
+function toggleDone(index){ session.items[index].done = !session.items[index].done; renderToday(); }
+
+async function finishSession(){
+  if(session.items.length===0){ showToast('Generate or add exercises first'); return; }
+  const actual = session.items.reduce((s,e)=>s+e.duration,0);
+  const completed = session.items.filter(e=>e.done).length;
+  history.unshift({
+    id: uid(), date: new Date().toISOString(),
+    targetMinutes: session.targetMinutes, actualMinutes: actual,
+    categories: [...session.categories],
+    completedCount: completed, totalCount: session.items.length,
+    exercises: session.items.map(e=>({name:e.name, category:e.category, duration:e.duration, setsReps:e.setsReps, done:e.done}))
+  });
+  await saveHistory();
+  session.items = [];
+  renderToday(); renderHistory();
+  showToast('Session logged');
+  setView('history');
+}
+
+async function saveCurrentAsProfile(){
+  if(session.items.length===0){ showToast('Generate a session first'); return; }
+  const name = prompt('Name this profile:', '');
+  if(!name || !name.trim()) return;
+  profiles.push({
+    id: uid(), name: name.trim(), mode:'fixed',
+    type: session.type, buildBy: session.buildBy,
+    targetMinutes: session.items.reduce((s,e)=>s+e.duration,0),
+    targetCount: session.items.length,
+    restSeconds: session.restSeconds,
+    yogaShuffle: session.yogaShuffle,
+    categories: [...session.categories],
+    exerciseIds: session.items.map(e=>e.id)
+  });
+  await saveProfiles();
+  renderProfiles();
+  showToast('Saved profile "'+name.trim()+'"');
+}
+
+/* ---------------- Profiles: run / edit / delete ---------------- */
+function runProfile(id){
+  const p = profiles.find(x=>x.id===id);
+  if(!p) return;
+  session.type = p.type || 'standard';
+  session.buildBy = p.buildBy || 'time';
+  session.targetMinutes = p.targetMinutes || 20;
+  session.targetCount = p.targetCount || 6;
+  session.restSeconds = p.restSeconds || 10;
+  session.yogaShuffle = !!p.yogaShuffle;
+  session.categories = [...(p.categories||[])];
+  if(p.mode==='fixed'){
+    const items = p.exerciseIds.map(id=>exercises.find(e=>e.id===id)).filter(Boolean).map(e=>({...e, done:false}));
+    if(items.length < p.exerciseIds.length) showToast('Some exercises in this profile were deleted from your library');
+    session.items = items;
+  }else{
+    session.items = generateItemsFor(session);
+    if(session.items.length===0) showToast("Nothing matches this profile's gear/focus right now");
+  }
+  renderToday();
+  setView('today');
+}
+async function deleteProfile(id){
+  if(!confirm('Delete this profile?')) return;
+  profiles = profiles.filter(p=>p.id!==id);
+  await saveProfiles();
+  renderProfiles();
+}
+function startEditProfile(id){
+  const p = profiles.find(x=>x.id===id);
+  editingProfileId = id;
+  profileFormOpen = true;
+  profileFormMode = p.mode;
+  profileFormType = p.type || 'standard';
+  profileFormBuildBy = p.buildBy || 'time';
+  profileFormCount = p.targetCount || 6;
+  profileFormTargetMinutes = p.targetMinutes || 20;
+  profileFormRestSeconds = p.restSeconds || 10;
+  profileFormName = p.name || '';
+  profileFormYogaShuffle = !!p.yogaShuffle;
+  profileFormCategories = [...(p.categories||[])];
+  profileFormExerciseIds = [...(p.exerciseIds||[])];
+  renderProfiles();
+  window.scrollTo(0,0);
+}
+function startNewProfile(){
+  editingProfileId = null;
+  profileFormOpen = true;
+  profileFormMode = 'random';
+  profileFormType = 'standard';
+  profileFormBuildBy = 'time';
+  profileFormCount = 6;
+  profileFormTargetMinutes = 20;
+  profileFormRestSeconds = 10;
+  profileFormName = '';
+  profileFormYogaShuffle = false;
+  profileFormCategories = [];
+  profileFormExerciseIds = [];
+  renderProfiles();
+  window.scrollTo(0,0);
+}
+function cancelProfileForm(){
+  profileFormOpen = false; editingProfileId = null;
+  renderProfiles();
+}
+async function saveProfileForm(){
+  const name = profileFormName.trim();
+  if(!name){ showToast('Give the profile a name'); return; }
+  if(profileFormMode==='fixed' && profileFormExerciseIds.length===0){ showToast('Pick at least one exercise for a fixed profile'); return; }
+
+  const data = {
+    name, mode: profileFormMode, type: profileFormType, buildBy: profileFormBuildBy,
+    targetMinutes: profileFormTargetMinutes, targetCount: profileFormCount, restSeconds: profileFormRestSeconds,
+    yogaShuffle: profileFormYogaShuffle,
+    categories:[...profileFormCategories], exerciseIds:[...profileFormExerciseIds]
+  };
+  if(editingProfileId){
+    const p = profiles.find(x=>x.id===editingProfileId);
+    Object.assign(p, data);
+    showToast('Profile updated');
+  }else{
+    profiles.push({id:uid(), ...data});
+    showToast('Profile saved');
+  }
+  await saveProfiles();
+  profileFormOpen = false; editingProfileId = null;
+  renderProfiles();
+}
+
+/* ---------------- Render: Today ---------------- */
+function renderToday(){
+  const root = document.getElementById('view-today');
+  const total = session.items.reduce((s,e)=>s+e.duration,0);
+  const segCount = 20;
+  let segsHtml = '', captionText = '';
+  if(session.buildBy==='count'){
+    const filledSegs = Math.round((session.items.length/Math.max(session.targetCount,1))*segCount);
+    for(let i=0;i<segCount;i++){
+      let cls = 'meter-seg';
+      if(i < filledSegs) cls += (i > segCount*0.75) ? ' fill-teal' : ' fill-amber';
+      segsHtml += `<div class="${cls}"></div>`;
+    }
+    captionText = `${session.items.length} / ${session.targetCount} EXERCISES`;
+  }else if(session.buildBy==='scaled'){
+    const totalSeconds = session.items.reduce((s,e)=>s+(e.workSeconds||0)+(e.restSeconds||0),0);
+    const targetSeconds = Math.round(session.targetMinutes*60);
+    const filledSegs = Math.round((totalSeconds/Math.max(targetSeconds,1))*segCount);
+    for(let i=0;i<segCount;i++){
+      let cls = 'meter-seg';
+      if(i < filledSegs) cls += (i > segCount*0.75) ? ' fill-teal' : ' fill-amber';
+      segsHtml += `<div class="${cls}"></div>`;
+    }
+    const mm = Math.floor(totalSeconds/60), ss = totalSeconds%60;
+    captionText = `${mm}:${String(ss).padStart(2,'0')} of ${session.targetMinutes} MIN &middot; ${session.items.length} exercises`;
+  }else{
+    const target = session.targetMinutes;
+    const filledSegs = Math.round((total/Math.max(target,1))*segCount);
+    for(let i=0;i<segCount;i++){
+      let cls = 'meter-seg';
+      if(i < filledSegs){
+        if(total > target) cls += ' fill-over';
+        else if(i > segCount*0.75) cls += ' fill-teal';
+        else cls += ' fill-amber';
+      }
+      segsHtml += `<div class="${cls}"></div>`;
+    }
+    captionText = `${total} / ${target} MIN`;
+  }
+
+  root.innerHTML = `
+    <div class="panel">
+      <div class="eyebrow">My equipment</div>
+      <div class="panel-sub">Only exercises matching what's tapped here get used when generating sessions.</div>
+      ${userEquipment.length===0 ? `<div class="panel-sub" style="color:var(--accent); margin-top:6px;">Nothing selected yet — tap at least "Bodyweight" to get started.</div>` : ''}
+      <div class="chip-grid" id="gearGrid">
+        ${EQUIPMENT_OPTIONS.map(eq=>`<div class="chip teal ${userEquipment.includes(eq)?'on':''}" data-geq="${escapeAttr(eq)}">${eq}</div>`).join('')}
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="eyebrow">Workout type</div>
+      <div class="chip-grid" id="typeChips">
+        <div class="chip ${session.type==='standard'?'on':''}" data-wtype="standard">Standard</div>
+        <div class="chip ${session.type==='yoga'?'on':''}" data-wtype="yoga">Yoga Flow</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="eyebrow">Build by</div>
+      <div class="chip-grid" id="buildByChips">
+        <div class="chip ${session.buildBy==='time'?'on':''}" data-buildby="time">Time</div>
+        <div class="chip ${session.buildBy==='count'?'on':''}" data-buildby="count">Number of exercises</div>
+        <div class="chip ${session.buildBy==='scaled'?'on':''}" data-buildby="scaled">Scale to fit</div>
+      </div>
+
+      ${session.buildBy==='time' ? `
+        <div class="time-row" style="margin-top:14px;"><span class="time-value">${session.targetMinutes}</span><span class="time-unit">MIN</span></div>
+        <input type="range" min="1" max="45" step="1" value="${session.targetMinutes}" id="timeSlider">
+        <div class="tick-row"><span>1</span><span>20</span><span>45</span></div>
+      ` : session.buildBy==='count' ? `
+        <div class="stepper" style="margin-top:14px;">
+          <button class="stepper-btn" id="countDec">&#8722;</button>
+          <div class="stepper-value">${session.targetCount}<span class="stepper-unit">EXERCISES</span></div>
+          <button class="stepper-btn" id="countInc">&#43;</button>
+        </div>
+      ` : `
+        <div class="panel-sub" style="margin-top:12px;">Splits your time evenly across the exercises, with a short rest between each.</div>
+        <div class="time-row" style="margin-top:10px;"><span class="time-value">${session.targetMinutes}</span><span class="time-unit">MIN</span></div>
+        <input type="range" min="1" max="45" step="1" value="${session.targetMinutes}" id="timeSlider">
+        <div class="tick-row"><span>1</span><span>20</span><span>45</span></div>
+        <div class="stepper" style="margin-top:16px;">
+          <button class="stepper-btn" id="countDec">&#8722;</button>
+          <div class="stepper-value">${session.targetCount}<span class="stepper-unit">EXERCISES</span></div>
+          <button class="stepper-btn" id="countInc">&#43;</button>
+        </div>
+        <div class="eyebrow" style="margin-top:16px;">Rest between exercises</div>
+        <div class="chip-grid" id="restChips">
+          ${[5,10,15,20].map(r=>`<div class="chip ${session.restSeconds===r?'on':''}" data-rest="${r}">${r}s</div>`).join('')}
+        </div>
+        <div class="panel-sub" id="scalePreview" style="margin-top:10px;"></div>
+      `}
+
+      ${session.type==='standard' ? `
+        <div class="eyebrow" style="margin-top:16px;">Focus (tap to filter, none = all)</div>
+        <div class="chip-grid" id="focusChips">
+          ${CATEGORIES.filter(c=>c!=='yoga').map(c=>`<div class="chip ${session.categories.includes(c)?'on':''}" data-cat="${c}">${CAT_LABEL[c]}</div>`).join('')}
+        </div>
+      ` : `
+        <div class="eyebrow" style="margin-top:16px;">Pose order</div>
+        <div class="chip-grid" id="yogaFlowChips">
+          <div class="chip ${!session.yogaShuffle?'on':''}" data-yflow="sequential">In order (flow)</div>
+          <div class="chip ${session.yogaShuffle?'on':''}" data-yflow="shuffle">Shuffle</div>
+        </div>
+      `}
+
+      <button class="btn btn-primary" id="genBtn" style="margin-top:14px;">${session.type==='yoga'?'Build flow':'Generate session'}</button>
+    </div>
+
+    ${session.items.length>0 ? `
+    <div class="panel">
+      <div class="meter-caption"><span>SESSION LOAD</span><span>${captionText}</span></div>
+      <div class="meter">${segsHtml}</div>
+    </div>
+    <div id="sessionList"></div>
+    <button class="btn btn-ghost" id="addRandomBtn">&#43; Add exercise</button>
+    <button class="btn btn-primary" id="startWorkoutBtn">&#9654; Start workout</button>
+    <button class="btn btn-ghost" id="finishBtn">Finish &amp; log session</button>
+    <button class="btn btn-ghost" id="saveProfileBtn">Save as profile</button>
+    ` : `
+    <div class="empty">
+      <div class="glyph">&#9673;</div>
+      <p>No session yet.<br>Choose a type, set your time or exercise count,<br>and hit Generate — or start a saved profile.</p>
+    </div>
+    `}
+  `;
+
+  if(session.items.length>0){
+    const list = document.getElementById('sessionList');
+    list.innerHTML = session.items.map((e,i)=>`
+      <div class="ex-card">
+        <div class="ex-illustration">${buildFigureSVG(patternForExercise(e), 'small mini')}</div>
+        <div class="ex-check ${e.done?'done':''}" data-toggle="${i}">${e.done?'&#10003;':''}</div>
+        <div class="ex-body">
+          <div class="ex-name ${e.done?'done':''}">${escapeHtml(e.name)}</div>
+          <div class="ex-meta">
+            <span class="tag">${CAT_LABEL[e.category]}</span>
+            ${e.workSeconds ? `
+              <span>${e.workSeconds}s work</span>
+              <span>${e.restSeconds}s rest</span>
+              <span>${escapeHtml(e.setsReps||'1 set')}</span>
+            ` : `
+              <span>${e.duration} min</span>
+              ${e.setsReps?`<span>${escapeHtml(e.setsReps)}</span>`:''}
+            `}
+          </div>
+        </div>
+        <div class="ex-actions">
+          <button class="icon-btn" data-moveup="${i}" ${i===0?'disabled':''} title="Move up">&#8593;</button>
+          <button class="icon-btn" data-movedown="${i}" ${i===session.items.length-1?'disabled':''} title="Move down">&#8595;</button>
+          <button class="icon-btn" data-swap="${i}" title="Swap">&#8635;</button>
+          <button class="icon-btn" data-remove="${i}" title="Remove">&#10005;</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function updateScalePreview(){
+    const el = document.getElementById('scalePreview');
+    if(!el) return;
+    const n = Math.max(session.targetCount,1);
+    const slot = Math.floor((session.targetMinutes*60)/n);
+    let rest = session.restSeconds;
+    let work = slot - rest;
+    if(work < 10){ work = 10; rest = Math.max(0, slot-work); }
+    el.textContent = `${n} exercises × ${work}s work / ${rest}s rest`;
+  }
+
+  const timeSlider = document.getElementById('timeSlider');
+  if(timeSlider){
+    timeSlider.addEventListener('input', (e)=>{
+      session.targetMinutes = parseInt(e.target.value);
+      root.querySelector('.time-value').textContent = session.targetMinutes;
+      updateScalePreview();
+    });
+    timeSlider.addEventListener('change', renderToday);
+  }
+  const countDec = document.getElementById('countDec');
+  const countInc = document.getElementById('countInc');
+  if(countDec) countDec.addEventListener('click', ()=>{ session.targetCount = Math.max(1, session.targetCount-1); renderToday(); });
+  if(countInc) countInc.addEventListener('click', ()=>{ session.targetCount = Math.min(20, session.targetCount+1); renderToday(); });
+  root.querySelectorAll('#restChips .chip').forEach(chip=>{
+    chip.addEventListener('click', ()=>{ session.restSeconds = parseInt(chip.dataset.rest); renderToday(); });
+  });
+  updateScalePreview();
+
+  root.querySelectorAll('#focusChips .chip').forEach(chip=>{
+    chip.addEventListener('click', ()=>{
+      const cat = chip.dataset.cat;
+      const idx = session.categories.indexOf(cat);
+      if(idx>-1) session.categories.splice(idx,1); else session.categories.push(cat);
+      renderToday();
+    });
+  });
+  root.querySelectorAll('#typeChips .chip').forEach(chip=>{
+    chip.addEventListener('click', ()=>{ session.type = chip.dataset.wtype; renderToday(); });
+  });
+  root.querySelectorAll('#buildByChips .chip').forEach(chip=>{
+    chip.addEventListener('click', ()=>{ session.buildBy = chip.dataset.buildby; renderToday(); });
+  });
+  root.querySelectorAll('#yogaFlowChips .chip').forEach(chip=>{
+    chip.addEventListener('click', ()=>{ session.yogaShuffle = (chip.dataset.yflow==='shuffle'); renderToday(); });
+  });
+  root.querySelectorAll('#gearGrid .chip').forEach(chip=>{
+    chip.addEventListener('click', async ()=>{
+      const eq = chip.dataset.geq;
+      const idx = userEquipment.indexOf(eq);
+      if(idx>-1) userEquipment.splice(idx,1); else userEquipment.push(eq);
+      chip.classList.toggle('on');
+      await saveUserEquipment();
+    });
+  });
+  document.getElementById('genBtn').addEventListener('click', generateSession);
+  const finishBtn = document.getElementById('finishBtn');
+  if(finishBtn) finishBtn.addEventListener('click', finishSession);
+  const saveProfileBtn = document.getElementById('saveProfileBtn');
+  if(saveProfileBtn) saveProfileBtn.addEventListener('click', saveCurrentAsProfile);
+  const addRandomBtn = document.getElementById('addRandomBtn');
+  if(addRandomBtn) addRandomBtn.addEventListener('click', addRandomToSession);
+  const startWorkoutBtn = document.getElementById('startWorkoutBtn');
+  if(startWorkoutBtn) startWorkoutBtn.addEventListener('click', startWorkout);
+  root.querySelectorAll('[data-toggle]').forEach(el=>el.addEventListener('click', ()=>toggleDone(parseInt(el.dataset.toggle))));
+  root.querySelectorAll('[data-swap]').forEach(el=>el.addEventListener('click', ()=>swapExercise(parseInt(el.dataset.swap))));
+  root.querySelectorAll('[data-remove]').forEach(el=>el.addEventListener('click', ()=>removeSessionItem(parseInt(el.dataset.remove))));
+  root.querySelectorAll('[data-moveup]').forEach(el=>el.addEventListener('click', ()=>moveSessionItem(parseInt(el.dataset.moveup), -1)));
+  root.querySelectorAll('[data-movedown]').forEach(el=>el.addEventListener('click', ()=>moveSessionItem(parseInt(el.dataset.movedown), 1)));
+}
+
+/* ---------------- Render: Library ---------------- */
+function renderLibrary(){
+  const root = document.getElementById('view-library');
+  const editing = editingExerciseId ? exercises.find(e=>e.id===editingExerciseId) : null;
+
+  root.innerHTML = `
+    <div class="panel">
+      <div class="eyebrow">${editing ? 'Edit exercise' : 'Add exercise'}</div>
+      <div class="field">
+        <label>Name</label>
+        <input type="text" id="f-name" placeholder="e.g. Kettlebell Swings" value="${editing?escapeAttr(editing.name):''}">
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Category</label>
+          <select id="f-cat">
+            ${CATEGORIES.map(c=>`<option value="${c}" ${editing&&editing.category===c?'selected':''}>${CAT_LABEL[c]}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field">
+          <label>Duration (min)</label>
+          <input type="number" id="f-dur" min="1" max="60" value="${editing?editing.duration:5}">
+        </div>
+      </div>
+      <div class="field">
+        <label>Sets / reps (optional)</label>
+        <input type="text" id="f-sr" placeholder="e.g. 3 x 12" value="${editing?escapeAttr(editing.setsReps||''):''}">
+      </div>
+      <div class="field">
+        <label>Movement style (for the animation)</label>
+        <select id="f-pattern">
+          ${PATTERN_OPTIONS.map(p=>`<option value="${p.key}" ${editing?(editing.pattern===p.key?'selected':''):(p.key===PATTERN_FALLBACK_BY_CATEGORY[editing?editing.category:'strength']?'selected':'')}>${p.label}</option>`).join('')}
+        </select>
+      </div>
+      <div class="field">
+        <label>Equipment needed (tap all that apply)</label>
+        <div class="chip-grid" id="f-equip-grid">
+          ${EQUIPMENT_OPTIONS.map(eq=>`<div class="chip teal ${exerciseFormEquipment.includes(eq)?'on':''}" data-eq="${escapeAttr(eq)}">${eq}</div>`).join('')}
+        </div>
+      </div>
+      <button class="btn btn-primary" id="saveExBtn" style="margin-top:6px;">${editing?'Update exercise':'Add to library'}</button>
+      ${editing?'<button class="btn btn-ghost" id="cancelEditBtn">Cancel</button>':''}
+    </div>
+    <div id="libList"></div>
+  `;
+
+  root.querySelectorAll('#f-equip-grid .chip').forEach(chip=>{
+    chip.addEventListener('click', ()=>{
+      const eq = chip.dataset.eq;
+      const idx = exerciseFormEquipment.indexOf(eq);
+      if(idx>-1) exerciseFormEquipment.splice(idx,1); else exerciseFormEquipment.push(eq);
+      chip.classList.toggle('on');
+    });
+  });
+
+  const listRoot = document.getElementById('libList');
+  if(exercises.length===0){
+    listRoot.innerHTML = `<div class="empty"><div class="glyph">&#9776;</div><p>Your library is empty.<br>Add your first exercise above.</p></div>`;
+  }else{
+    listRoot.innerHTML = CATEGORIES.map(cat=>{
+      const items = exercises.filter(e=>e.category===cat);
+      if(items.length===0) return '';
+      return `<div class="cat-group-title">${CAT_LABEL[cat]}</div>` + items.map(e=>`
+        <div class="ex-card">
+          <div class="ex-illustration">${buildFigureSVG(patternForExercise(e), 'small mini')}</div>
+          <div class="ex-body">
+            <div class="ex-name">${escapeHtml(e.name)}</div>
+            <div class="ex-meta">
+              <span>${e.duration} min</span>
+              ${e.setsReps?`<span>${escapeHtml(e.setsReps)}</span>`:''}
+              ${(e.equipment||[]).map(eq=>`<span class="tag gear">${escapeHtml(eq)}</span>`).join('')}
+            </div>
+          </div>
+          <div class="ex-actions">
+            <button class="icon-btn" data-add="${e.id}" title="Add to today">+</button>
+            <button class="icon-btn" data-edit="${e.id}" title="Edit">&#9998;</button>
+            <button class="icon-btn" data-del="${e.id}" title="Delete">&#10005;</button>
+          </div>
+        </div>
+      `).join('');
+    }).join('');
+  }
+
+  document.getElementById('saveExBtn').addEventListener('click', saveExerciseForm);
+  const cancelBtn = document.getElementById('cancelEditBtn');
+  if(cancelBtn) cancelBtn.addEventListener('click', ()=>{ editingExerciseId=null; exerciseFormEquipment=[]; renderLibrary(); });
+  listRoot.querySelectorAll('[data-add]').forEach(el=>el.addEventListener('click', ()=>addToSession(el.dataset.add)));
+  listRoot.querySelectorAll('[data-edit]').forEach(el=>el.addEventListener('click', ()=>{
+    editingExerciseId = el.dataset.edit;
+    const ex = exercises.find(e=>e.id===editingExerciseId);
+    exerciseFormEquipment = ex ? [...ex.equipment] : [];
+    renderLibrary(); window.scrollTo(0,0);
+  }));
+  listRoot.querySelectorAll('[data-del]').forEach(el=>el.addEventListener('click', ()=>deleteExercise(el.dataset.del)));
+}
+
+async function saveExerciseForm(){
+  const name = document.getElementById('f-name').value.trim();
+  const category = document.getElementById('f-cat').value;
+  const duration = parseInt(document.getElementById('f-dur').value) || 5;
+  const setsReps = document.getElementById('f-sr').value.trim();
+  const pattern = document.getElementById('f-pattern').value;
+  const equipment = [...exerciseFormEquipment];
+  if(!name){ showToast('Give it a name first'); return; }
+
+  if(editingExerciseId){
+    const ex = exercises.find(e=>e.id===editingExerciseId);
+    Object.assign(ex, {name, category, duration, setsReps, equipment, pattern});
+    editingExerciseId = null;
+    showToast('Exercise updated');
+  }else{
+    exercises.push({id:uid(), name, category, duration, setsReps, equipment, pattern});
+    showToast('Added to library');
+  }
+  exerciseFormEquipment = [];
+  await saveExercises();
+  renderLibrary();
+}
+async function deleteExercise(id){
+  if(!confirm('Remove this exercise from your library?')) return;
+  exercises = exercises.filter(e=>e.id!==id);
+  await saveExercises();
+  renderLibrary();
+}
+
+/* ---------------- Render: Profiles ---------------- */
+function renderProfiles(){
+  const root = document.getElementById('view-profiles');
+  const editing = editingProfileId ? profiles.find(p=>p.id===editingProfileId) : null;
+
+  let html = `<div class="eyebrow" style="margin-bottom:10px;">Saved profiles</div>`;
+
+  if(!profileFormOpen){
+    if(profiles.length===0){
+      html += `<div class="empty"><div class="glyph">&#9881;</div><p>No profiles yet.<br>Build one below, or save today's session as one.</p></div>`;
+    }else{
+      html += profiles.map(p=>{
+        const catText = p.type==='yoga' ? 'Yoga Flow' : ((p.categories&&p.categories.length) ? p.categories.map(c=>CAT_LABEL[c]).join(', ') : 'All focuses');
+        const exCount = p.mode==='fixed' ? (p.exerciseIds||[]).length + ' exercises' : 'Random each time';
+        const buildText = p.buildBy==='count' ? `${p.targetCount||6} exercises`
+          : p.buildBy==='scaled' ? `${p.targetMinutes} min &middot; ${p.targetCount||6} exercises`
+          : `${p.targetMinutes} min`;
+        return `
+        <div class="profile-card">
+          <div class="profile-top">
+            <div class="profile-name">${escapeHtml(p.name)}</div>
+            <div class="mode-badge ${p.mode}">${p.mode==='fixed'?'Fixed':'Random'}</div>
+          </div>
+          <div class="profile-sub">${buildText} &middot; ${catText} &middot; ${exCount}</div>
+          ${p.note?`<div class="panel-sub">${escapeHtml(p.note)}</div>`:''}
+          <div class="profile-actions">
+            <button class="btn btn-primary btn-sm" data-run="${p.id}">Start</button>
+            <button class="btn btn-ghost btn-sm" data-editp="${p.id}">Edit</button>
+            <button class="btn btn-danger btn-sm" data-delp="${p.id}">Delete</button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+    html += `<button class="btn btn-primary" id="newProfileBtn" style="margin-top:8px;">+ New profile</button>`;
+  }else{
+    const fixedDisplay = profileFormMode==='fixed' ? 'block' : 'none';
+    const pickCategories = profileFormType==='yoga' ? ['yoga'] : CATEGORIES.filter(c=>c!=='yoga');
+    html += `
+    <div class="panel">
+      <div class="eyebrow">${editing?'Edit profile':'New profile'}</div>
+      <div class="field">
+        <label>Name</label>
+        <input type="text" id="pf-name" placeholder="e.g. Quick Morning Burst" value="${escapeAttr(profileFormName)}">
+      </div>
+      <div class="field">
+        <label>Workout type</label>
+        <div class="chip-grid" id="pf-type-grid">
+          <div class="chip ${profileFormType==='standard'?'on':''}" data-ptype="standard">Standard</div>
+          <div class="chip ${profileFormType==='yoga'?'on':''}" data-ptype="yoga">Yoga Flow</div>
+        </div>
+      </div>
+      <div class="field">
+        <label>Mode</label>
+        <div class="chip-grid">
+          <div class="chip ${profileFormMode==='random'?'on':''}" id="pf-mode-random">Random each time</div>
+          <div class="chip ${profileFormMode==='fixed'?'on':''}" id="pf-mode-fixed">Fixed list</div>
+        </div>
+      </div>
+      <div class="field">
+        <label>Build by</label>
+        <div class="chip-grid" id="pf-buildby-grid">
+          <div class="chip ${profileFormBuildBy==='time'?'on':''}" data-pbuildby="time">Time</div>
+          <div class="chip ${profileFormBuildBy==='count'?'on':''}" data-pbuildby="count">Number of exercises</div>
+          <div class="chip ${profileFormBuildBy==='scaled'?'on':''}" data-pbuildby="scaled">Scale to fit</div>
+        </div>
+      </div>
+      ${profileFormBuildBy==='time' ? `
+      <div class="field">
+        <label>Target minutes</label>
+        <input type="number" id="pf-target" min="5" max="120" value="${profileFormTargetMinutes}">
+      </div>
+      ` : profileFormBuildBy==='count' ? `
+      <div class="field">
+        <label>Number of exercises</label>
+        <input type="number" id="pf-count" min="1" max="20" value="${profileFormCount}">
+      </div>
+      ` : `
+      <div class="field">
+        <label>Target minutes</label>
+        <input type="number" id="pf-target" min="1" max="120" value="${profileFormTargetMinutes}">
+      </div>
+      <div class="field">
+        <label>Number of exercises</label>
+        <input type="number" id="pf-count" min="1" max="20" value="${profileFormCount}">
+      </div>
+      <div class="field">
+        <label>Rest between exercises</label>
+        <div class="chip-grid" id="pf-rest-grid">
+          ${[5,10,15,20].map(r=>`<div class="chip ${profileFormRestSeconds===r?'on':''}" data-prest="${r}">${r}s</div>`).join('')}
+        </div>
+      </div>
+      `}
+      ${profileFormType==='standard' ? `
+      <div class="field">
+        <label>Focus (none = all)</label>
+        <div class="chip-grid" id="pf-cat-grid">
+          ${CATEGORIES.filter(c=>c!=='yoga').map(c=>`<div class="chip ${profileFormCategories.includes(c)?'on':''}" data-pcat="${c}">${CAT_LABEL[c]}</div>`).join('')}
+        </div>
+      </div>
+      ` : `
+      <div class="field">
+        <label>Pose order (random mode only)</label>
+        <div class="chip-grid" id="pf-yflow-grid">
+          <div class="chip ${!profileFormYogaShuffle?'on':''}" data-pyflow="sequential">In order (flow)</div>
+          <div class="chip ${profileFormYogaShuffle?'on':''}" data-pyflow="shuffle">Shuffle</div>
+        </div>
+      </div>
+      `}
+      <div id="pf-fixed-wrap" style="display:${fixedDisplay};">
+        <div class="eyebrow" style="margin:10px 0 6px;">Pick exercises <span id="pf-fixed-total" style="color:var(--accent);"></span></div>
+        <div class="panel-sub" style="margin-bottom:8px;">Kept in the order you tap them.</div>
+        ${pickCategories.map(cat=>{
+          const items = exercises.filter(e=>e.category===cat);
+          if(items.length===0) return '';
+          return `<div class="cat-group-title" style="font-size:14px; margin:12px 0 4px;">${CAT_LABEL[cat]}</div>` +
+            items.map(e=>`
+              <div class="pick-row">
+                <input type="checkbox" data-pickex="${e.id}" ${profileFormExerciseIds.includes(e.id)?'checked':''}>
+                <div class="pick-name">${escapeHtml(e.name)}</div>
+                <div class="pick-dur">${e.duration} min</div>
+              </div>
+            `).join('');
+        }).join('')}
+      </div>
+      <button class="btn btn-primary" id="saveProfileFormBtn" style="margin-top:14px;">${editing?'Update profile':'Save profile'}</button>
+      <button class="btn btn-ghost" id="cancelProfileFormBtn">Cancel</button>
+    </div>
+    `;
+  }
+
+  root.innerHTML = html;
+
+  if(!profileFormOpen){
+    const newBtn = document.getElementById('newProfileBtn');
+    if(newBtn) newBtn.addEventListener('click', startNewProfile);
+    root.querySelectorAll('[data-run]').forEach(el=>el.addEventListener('click', ()=>runProfile(el.dataset.run)));
+    root.querySelectorAll('[data-editp]').forEach(el=>el.addEventListener('click', ()=>startEditProfile(el.dataset.editp)));
+    root.querySelectorAll('[data-delp]').forEach(el=>el.addEventListener('click', ()=>deleteProfile(el.dataset.delp)));
+  }else{
+    const updateFixedTotal = ()=>{
+      const total = profileFormExerciseIds.reduce((s,id)=>{ const e=exercises.find(x=>x.id===id); return s+(e?e.duration:0); },0);
+      const el = document.getElementById('pf-fixed-total');
+      if(el) el.textContent = profileFormExerciseIds.length ? `(${total} min total)` : '';
+    };
+    updateFixedTotal();
+
+    document.getElementById('pf-name').addEventListener('input', (e)=>{ profileFormName = e.target.value; });
+    const pfTarget = document.getElementById('pf-target');
+    if(pfTarget) pfTarget.addEventListener('input', (e)=>{ profileFormTargetMinutes = parseInt(e.target.value)||20; });
+    const pfCount = document.getElementById('pf-count');
+    if(pfCount) pfCount.addEventListener('input', (e)=>{ profileFormCount = parseInt(e.target.value)||6; });
+
+    root.querySelectorAll('#pf-type-grid .chip').forEach(chip=>{
+      chip.addEventListener('click', ()=>{ profileFormType = chip.dataset.ptype; renderProfiles(); });
+    });
+    root.querySelectorAll('#pf-buildby-grid .chip').forEach(chip=>{
+      chip.addEventListener('click', ()=>{ profileFormBuildBy = chip.dataset.pbuildby; renderProfiles(); });
+    });
+    root.querySelectorAll('#pf-yflow-grid .chip').forEach(chip=>{
+      chip.addEventListener('click', ()=>{ profileFormYogaShuffle = (chip.dataset.pyflow==='shuffle'); renderProfiles(); });
+    });
+    root.querySelectorAll('#pf-rest-grid .chip').forEach(chip=>{
+      chip.addEventListener('click', ()=>{ profileFormRestSeconds = parseInt(chip.dataset.prest); renderProfiles(); });
+    });
+
+    document.getElementById('pf-mode-random').addEventListener('click', ()=>{
+      profileFormMode='random';
+      document.getElementById('pf-mode-random').classList.add('on');
+      document.getElementById('pf-mode-fixed').classList.remove('on');
+      document.getElementById('pf-fixed-wrap').style.display='none';
+    });
+    document.getElementById('pf-mode-fixed').addEventListener('click', ()=>{
+      profileFormMode='fixed';
+      document.getElementById('pf-mode-fixed').classList.add('on');
+      document.getElementById('pf-mode-random').classList.remove('on');
+      document.getElementById('pf-fixed-wrap').style.display='block';
+    });
+    root.querySelectorAll('[data-pcat]').forEach(chip=>{
+      chip.addEventListener('click', ()=>{
+        const cat = chip.dataset.pcat;
+        const idx = profileFormCategories.indexOf(cat);
+        if(idx>-1) profileFormCategories.splice(idx,1); else profileFormCategories.push(cat);
+        chip.classList.toggle('on');
+      });
+    });
+    root.querySelectorAll('[data-pickex]').forEach(cb=>{
+      cb.addEventListener('change', ()=>{
+        const id = cb.dataset.pickex;
+        if(cb.checked){ if(!profileFormExerciseIds.includes(id)) profileFormExerciseIds.push(id); }
+        else{ profileFormExerciseIds = profileFormExerciseIds.filter(x=>x!==id); }
+        updateFixedTotal();
+      });
+    });
+    document.getElementById('saveProfileFormBtn').addEventListener('click', saveProfileForm);
+    document.getElementById('cancelProfileFormBtn').addEventListener('click', cancelProfileForm);
+  }
+}
+
+/* ---------------- Render: History ---------------- */
+function renderHistory(){
+  const root = document.getElementById('view-history');
+  if(history.length===0){
+    root.innerHTML = `<div class="empty"><div class="glyph">&#9202;</div><p>No sessions logged yet.<br>Finish a session from Today to see it here.</p></div>`;
+    return;
+  }
+  root.innerHTML = history.map(h=>{
+    const d = new Date(h.date);
+    const dateStr = d.toLocaleDateString(undefined, {weekday:'short', month:'short', day:'numeric'});
+    const timeStr = d.toLocaleTimeString(undefined, {hour:'numeric', minute:'2-digit'});
+    return `
+    <div class="hist-card">
+      <div class="hist-head" data-toggle-hist="${h.id}">
+        <div>
+          <div class="hist-date">${dateStr}</div>
+          <div class="hist-sub">${timeStr} &middot; ${h.actualMinutes} MIN &middot; ${h.completedCount}/${h.totalCount} DONE</div>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button class="icon-btn" data-delhist="${h.id}" title="Delete">&#10005;</button>
+          <div class="icon-btn" style="border:none;">&#9662;</div>
+        </div>
+      </div>
+      <div class="hist-body" id="hb-${h.id}">
+        ${h.exercises.map(e=>`
+          <div class="hist-ex ${e.done?'was-done':''}">
+            <span>${e.done?'&#10003; ':''}${escapeHtml(e.name)}</span>
+            <span>${e.duration} min</span>
+          </div>
+        `).join('')}
+      </div>
+    </div>`;
+  }).join('');
+
+  root.querySelectorAll('[data-toggle-hist]').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      document.getElementById('hb-'+el.dataset.toggleHist).classList.toggle('open');
+    });
+  });
+  root.querySelectorAll('[data-delhist]').forEach(el=>{
+    el.addEventListener('click', (ev)=>{
+      ev.stopPropagation();
+      deleteHistoryEntry(el.dataset.delhist);
+    });
+  });
+}
+async function deleteHistoryEntry(id){
+  if(!confirm('Delete this logged session?')) return;
+  history = history.filter(h=>h.id!==id);
+  await saveHistory();
+  renderHistory();
+}
+
+/* ---------------- Workout player (timer + voice) ---------------- */
+const PREP_SECONDS = 3;
+let player = { active:false, index:0, phase:'idle', remaining:0, paused:false, timerId:null };
+let lastIllustrationIndex = -1;
+
+function speak(text){
+  try{
+    if(!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = 1; u.pitch = 1;
+    window.speechSynthesis.speak(u);
+  }catch(e){ console.error('speech failed', e); }
+}
+function fmtClock(totalSeconds){
+  const m = Math.floor(totalSeconds/60), s = totalSeconds%60;
+  return m + ':' + String(s).padStart(2,'0');
+}
+
+function startWorkout(){
+  if(session.items.length===0){ showToast('Generate a session first'); return; }
+  session.items.forEach(e=> e.done=false);
+  player.active = true; player.index = 0; player.paused = false;
+  lastIllustrationIndex = -1;
+  document.getElementById('playerOverlay').classList.add('show');
+  beginPrep();
+}
+function closePlayerOverlay(){
+  clearTimeout(player.timerId);
+  try{ window.speechSynthesis.cancel(); }catch(e){}
+  player.active = false;
+  document.getElementById('playerOverlay').classList.remove('show');
+  renderToday();
+}
+function endWorkoutEarly(){
+  if(!confirm('End this workout now?')) return;
+  closePlayerOverlay();
+}
+async function finishAndClosePlayer(){
+  closePlayerOverlay();
+  await finishSession();
+}
+
+function beginPrep(){
+  if(!player.active) return;
+  player.phase = 'prep';
+  const ex = session.items[player.index];
+  player.remaining = ex.restSeconds || PREP_SECONDS;
+  speak((player.index===0 ? 'First up: ' : 'Next up: ') + ex.name);
+  renderPlayer();
+  clearTimeout(player.timerId);
+  player.timerId = setTimeout(prepTick, 1400);
+}
+function prepTick(){
+  if(!player.active) return;
+  if(player.paused){ player.timerId = setTimeout(prepTick, 300); return; }
+  if(player.remaining > 0){
+    if(player.remaining <= 3) speak(String(player.remaining));
+    renderPlayer();
+    player.remaining--;
+    player.timerId = setTimeout(prepTick, 1000);
+  }else{
+    speak('Go!');
+    beginWork();
+  }
+}
+function beginWork(){
+  if(!player.active) return;
+  player.phase = 'work';
+  const ex = session.items[player.index];
+  player.remaining = ex.workSeconds || (Math.max(ex.duration,1) * 60);
+  renderPlayer();
+  clearTimeout(player.timerId);
+  player.timerId = setTimeout(workTick, 1000);
+}
+function workTick(){
+  if(!player.active) return;
+  if(player.paused){ player.timerId = setTimeout(workTick, 300); return; }
+  if(player.remaining > 0){
+    if(player.remaining <= 3) speak(String(player.remaining));
+    renderPlayer();
+    player.remaining--;
+    player.timerId = setTimeout(workTick, 1000);
+  }else{
+    finishCurrentExercise();
+  }
+}
+function finishCurrentExercise(){
+  session.items[player.index].done = true;
+  if(player.index < session.items.length - 1){
+    player.index++;
+    beginPrep();
+  }else{
+    completeWorkout();
+  }
+}
+function skipExercise(){
+  clearTimeout(player.timerId);
+  if(player.index < session.items.length - 1){
+    player.index++;
+    beginPrep();
+  }else{
+    completeWorkout();
+  }
+}
+function togglePause(){
+  player.paused = !player.paused;
+  if(player.paused){ try{ window.speechSynthesis.cancel(); }catch(e){} }
+  else if(player.phase==='prep'){ speak('Resuming'); }
+  renderPlayer();
+}
+function completeWorkout(){
+  player.phase = 'done';
+  clearTimeout(player.timerId);
+  speak('Workout complete. Nice work!');
+  renderPlayer();
+}
+
+function renderPlayer(){
+  const ex = session.items[player.index];
+  const stepLabel = document.getElementById('pStepLabel');
+  const phaseLabel = document.getElementById('pPhaseLabel');
+  const nameLabel = document.getElementById('pNameLabel');
+  const timerLabel = document.getElementById('pTimerLabel');
+  const srLabel = document.getElementById('pSetsRepsLabel');
+  const nextLabel = document.getElementById('pNextLabel');
+  const bottom = document.getElementById('pBottomControls');
+
+  if(player.phase === 'done'){
+    const completed = session.items.filter(e=>e.done).length;
+    stepLabel.textContent = 'WORKOUT COMPLETE';
+    phaseLabel.textContent = '';
+    phaseLabel.className = 'player-phase done';
+    nameLabel.textContent = '';
+    document.getElementById('pIllustration').innerHTML = '';
+    timerLabel.textContent = '';
+    srLabel.textContent = '';
+    nextLabel.textContent = '';
+    bottom.innerHTML = `
+      <div class="player-done-summary">
+        <div class="big">${completed} / ${session.items.length}</div>
+        <div class="lbl">EXERCISES COMPLETED</div>
+      </div>
+      <button class="btn btn-primary" id="pFinishBtn">Finish &amp; log session</button>
+      <button class="btn btn-ghost" id="pCloseBtn">Close</button>
+    `;
+    document.getElementById('pFinishBtn').addEventListener('click', finishAndClosePlayer);
+    document.getElementById('pCloseBtn').addEventListener('click', closePlayerOverlay);
+    return;
+  }
+
+  stepLabel.textContent = `EXERCISE ${player.index+1} OF ${session.items.length}`;
+  phaseLabel.className = 'player-phase ' + player.phase;
+  phaseLabel.textContent = player.phase==='prep' ? 'Get ready' : 'Work';
+  nameLabel.textContent = ex.name;
+  srLabel.textContent = ex.setsReps || '';
+  if(player.index !== lastIllustrationIndex){
+    document.getElementById('pIllustration').innerHTML = buildFigureSVG(patternForExercise(ex), 'small');
+    lastIllustrationIndex = player.index;
+  }
+
+  if(player.phase==='prep'){
+    timerLabel.className = 'player-timer prep';
+    timerLabel.textContent = player.remaining>0 ? player.remaining : 'GO';
+  }else{
+    timerLabel.className = 'player-timer work';
+    timerLabel.textContent = fmtClock(player.remaining);
+  }
+
+  const next = session.items[player.index+1];
+  nextLabel.textContent = next ? ('Next: ' + next.name) : 'Last exercise';
+
+  bottom.innerHTML = `
+    <div class="player-controls">
+      <button class="btn btn-ghost btn-sm" id="pPauseBtn">${player.paused?'Resume':'Pause'}</button>
+      <button class="btn btn-ghost btn-sm" id="pSkipBtn">Skip</button>
+    </div>
+    <button class="btn btn-danger" id="pEndBtn">End workout</button>
+  `;
+  document.getElementById('pPauseBtn').addEventListener('click', togglePause);
+  document.getElementById('pSkipBtn').addEventListener('click', skipExercise);
+  document.getElementById('pEndBtn').addEventListener('click', endWorkoutEarly);
+}
+
+/* ---------------- Utils ---------------- */
+function escapeHtml(str){
+  return String(str).replace(/[&<>"']/g, s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+}
+function escapeAttr(str){ return escapeHtml(str); }
+
+/* ---------------- Init ---------------- */
+async function init(){
+  await loadData();
+  document.getElementById('main').innerHTML = `
+    <div class="view active" id="view-today"></div>
+    <div class="view" id="view-library"></div>
+    <div class="view" id="view-profiles"></div>
+    <div class="view" id="view-history"></div>
+  `;
+  document.getElementById('tabbar').style.display = 'flex';
+  document.querySelectorAll('.tab').forEach(t=>{
+    t.addEventListener('click', ()=>setView(t.dataset.view));
+  });
+  renderToday();
+  renderLibrary();
+  renderProfiles();
+  renderHistory();
+}
+init();
+</script>
+</body>
+</html>
