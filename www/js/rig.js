@@ -40,6 +40,7 @@ function patternForExercise(ex){
 }
 function buildFigureSVG(pattern, sizeClass){
   return `<svg class="illustration ${sizeClass||''} anim-${pattern}" viewBox="0 0 120 160" preserveAspectRatio="xMidYMid meet">
+    <ellipse class="ground-shadow" cx="60" cy="148" rx="28" ry="4"/>
     <g class="rig">
       <g transform="translate(60,90)">
         <g class="bodyRotate">

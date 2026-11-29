@@ -26,6 +26,37 @@
   stroke-linecap: round;
   fill: none;
 }
+/* Enhanced stroke hierarchy & physical depth */
+.illustration .seg-torso {
+  stroke-width: 7.5;
+}
+.illustration .seg-thighL {
+  stroke-width: 6.5;
+}
+.illustration .seg-calfL {
+  stroke-width: 5.5;
+}
+.illustration .seg-upperarmL {
+  stroke-width: 5.8;
+}
+.illustration .seg-forearmL {
+  stroke-width: 5.0;
+}
+/* 3D Foreground / Background Depth */
+.illustration .armR .seg,
+.illustration .legR .seg {
+  stroke-opacity: 0.50;
+  stroke-width: 5.0;
+}
+/* Solid head with clean stroke */
+.illustration .seg-head {
+  fill: var(--card, #FFFFFF);
+  stroke-width: 5.5;
+}
+/* Ground contact shadow */
+.illustration .ground-shadow {
+  fill: rgba(15, 23, 42, 0.06);
+}
 .illustration.mini .seg {
   stroke: var(--accent);
   stroke-width: 6.5;
