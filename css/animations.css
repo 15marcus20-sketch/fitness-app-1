@@ -92,6 +92,38 @@
 }
 
 /* ==========================================================================
+   REST / RECOVERY: Calm rhythmic breathing & pulsing halo ring
+   ========================================================================== */
+.anim-rest .upperBody { animation: rest-breathe 3.6s ease-in-out infinite; }
+.anim-rest .armL { animation: rest-arm-l 3.6s ease-in-out infinite; }
+.anim-rest .armR { animation: rest-arm-r 3.6s ease-in-out infinite; }
+.anim-rest .rest-halo {
+  fill: none;
+  stroke: var(--mint, #10B981);
+  stroke-width: 2.5;
+  stroke-opacity: 0.35;
+  transform-origin: 60px 82px;
+  animation: rest-halo-pulse 3.6s ease-in-out infinite;
+}
+
+@keyframes rest-breathe {
+  0%, 100% { transform: translateY(0px); }
+  50%      { transform: translateY(-4px); }
+}
+@keyframes rest-arm-l {
+  0%, 100% { transform: rotate(10deg); }
+  50%      { transform: rotate(18deg); }
+}
+@keyframes rest-arm-r {
+  0%, 100% { transform: rotate(-10deg); }
+  50%      { transform: rotate(-18deg); }
+}
+@keyframes rest-halo-pulse {
+  0%, 100% { transform: scale(0.92); stroke-opacity: 0.22; }
+  50%      { transform: scale(1.08); stroke-opacity: 0.55; }
+}
+
+/* ==========================================================================
    1. SQUAT: Biomechanically calibrated hip hinge, parallel depth, counter-balance arms
    ========================================================================== */
 .anim-squat .rig { animation: sq-rig 1.9s cubic-bezier(0.4, 0, 0.2, 1) infinite; }

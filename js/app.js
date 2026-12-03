@@ -75,6 +75,8 @@ let session = {
   categories: ["strength", "cardio", "core", "mobility"], 
   items: [] 
 };
+let circuitManualOverride = false;
+let autoCircuitTriggered = false;
 let libraryTab = 'all'; // 'all' or 'back'
 let backFilter = 'all'; // 'all', 'spine-friendly', 'stabilizer', 'decompression', 'requires-mod'
 let editingExerciseId = null;
@@ -110,20 +112,29 @@ function makeWarmupItem(seconds){
   };
 }
 
+const COOLDOWN_STRETCHES = [
+  { key: 'hamstring', name: 'Hamstring Fold', cue: 'Hinge softly at hips, relax neck', pattern: 'hamstring' },
+  { key: 'hipflexor', name: 'Hip Flexor', cue: 'Gentle lunge lean, open front hip', pattern: 'hipflexor' },
+  { key: 'chest', name: 'Chest Opener', cue: 'Hands behind back, lift chest', pattern: 'stretch' },
+  { key: 'quad', name: 'Quad Stretch', cue: 'Hold ankle gently, knees together', pattern: 'stretch' },
+  { key: 'shoulder', name: 'Shoulder Roll', cue: 'Slow backward circles, drop tension', pattern: 'shoulderroll' },
+  { key: 'back', name: 'Back Release', cue: 'Gentle spinal fold & deep breath', pattern: 'forwardfold' }
+];
+
 function makeCooldownItem(seconds){
   return {
     id: 'cooldown-' + uid(),
     baseId: 'cooldown',
-    name: 'Warm-Down: Yoga Stretch & Mobility',
+    name: 'Warm-Down: Stretch Prompts',
     category: 'mobility',
     duration: Math.max(1, Math.round(seconds/60)),
     workSeconds: seconds,
     restSeconds: 0,
-    setsReps: `${Math.round(seconds/60)} min full-body stretch`,
+    setsReps: `${Math.round(seconds/60)} min free stretch · Pick any`,
     equipment: ['Bodyweight'],
-    pattern: 'catcow',
+    pattern: 'hamstring',
     backClass: 'decompression',
-    backMod: 'Gentle spinal decompression. Breathe deeply into the lower back and chest.',
+    backMod: 'Pick any stretch prompt that feels tight. Breathe slowly into the stretch.',
     isCooldown: true,
     done: false
   };
@@ -785,7 +796,7 @@ function renderToday(){
     <!-- 6 & 2. Circuit Mode & Discreet Warm-Up / Cool-Down -->
     <div class="options-row-card">
       <div class="circuit-toggle-wrap">
-        <span class="circuit-label">Circuit Mode</span>
+        <span class="circuit-label">Circuit Mode<span class="auto-circuit-pill" id="autoCircuitBadge" style="${autoCircuitTriggered ? '' : 'display:none;'}">AUTO</span></span>
         <label class="circuit-switch">
           <input type="checkbox" id="circuitToggle" ${session.circuit ? 'checked' : ''}>
           <span class="circuit-slider-ui"></span>
@@ -873,6 +884,49 @@ function renderToday(){
     }
   }
 
+  // Auto-trigger Circuit Mode if Standard single-move work exceeds 90s
+  let autoCircuitToastTimer = null;
+  const maybeAutoCircuit = () => {
+    const wSec = session.warmup ? (session.warmupSeconds + 10) : 0;
+    const cSec = session.cooldown ? session.cooldownSeconds : 0;
+    const availSec = Math.max(60, (session.targetMinutes * 60) - wSec - cSec);
+    const slotSec = Math.max(20, Math.round(availSec / Math.max(1, session.targetCount)));
+    const { work } = getTimingForSlot(slotSec, session.intensity || 'balanced');
+
+    if(!circuitManualOverride && !session.circuit && work > 90){
+      session.circuit = true;
+      autoCircuitTriggered = true;
+      // Choose optimal rounds (2-5) so single-set work stays <= 65s
+      let bestRounds = 3;
+      const drinksSec = getDrinksBreakSeconds(session.intensity || 'balanced');
+      for(const r of [2, 3, 4, 5]){
+        const cAvail = Math.max(60, (session.targetMinutes * 60) - wSec - cSec - ((r - 1) * drinksSec));
+        const cSlot = Math.max(20, Math.round(cAvail / Math.max(1, session.targetCount * r)));
+        const { work: cWork } = getTimingForSlot(cSlot, session.intensity || 'balanced');
+        if(cWork <= 65){ bestRounds = r; break; }
+        bestRounds = r;
+      }
+      session.circuitRounds = bestRounds;
+
+      const cToggle = document.getElementById('circuitToggle');
+      if(cToggle) cToggle.checked = true;
+      const rWrap = document.getElementById('circuitRoundsChips');
+      if(rWrap){
+        rWrap.style.display = 'flex';
+        rWrap.querySelectorAll('.round-chip').forEach(c => {
+          c.classList.toggle('active', parseInt(c.dataset.crounds, 10) === bestRounds);
+        });
+      }
+      const badge = document.getElementById('autoCircuitBadge');
+      if(badge) badge.style.display = 'inline-block';
+
+      clearTimeout(autoCircuitToastTimer);
+      autoCircuitToastTimer = setTimeout(() => {
+        showToast(`Auto-Circuit ON (${bestRounds} rounds — work exceeded 90s/move)`);
+      }, 220);
+    }
+  };
+
   // Summary Bar live updater
   const updateSummaryBar = () => {
     const sumTime = document.getElementById('sumTime');
@@ -910,14 +964,26 @@ function renderToday(){
   });
 
   // 3. Time Slider & Steppers
+  const onTimeChange = (isSliderInput = false) => {
+    circuitManualOverride = false;
+    const wasCircuit = session.circuit;
+    maybeAutoCircuit();
+    updateSummaryBar();
+    if(session.items.length > 0){
+      if(!wasCircuit && session.circuit && !isSliderInput) generateSession();
+      else rescaleIfNeeded();
+    }
+  };
   const timeSlider = document.getElementById('timeSlider');
   if(timeSlider){
     timeSlider.addEventListener('input', (e) => {
       session.targetMinutes = parseInt(e.target.value, 10);
       const valDisp = document.getElementById('timeValDisplay');
       if(valDisp) valDisp.textContent = session.targetMinutes;
-      updateSummaryBar();
-      rescaleIfNeeded();
+      onTimeChange(true);
+    });
+    timeSlider.addEventListener('change', () => {
+      if(session.items.length > 0 && autoCircuitTriggered) generateSession();
     });
   }
   const timeDecBtn = document.getElementById('timeDecBtn');
@@ -928,8 +994,7 @@ function renderToday(){
       if(s) s.value = session.targetMinutes;
       const valDisp = document.getElementById('timeValDisplay');
       if(valDisp) valDisp.textContent = session.targetMinutes;
-      updateSummaryBar();
-      rescaleIfNeeded();
+      onTimeChange(false);
     });
   }
   const timeIncBtn = document.getElementById('timeIncBtn');
@@ -940,8 +1005,7 @@ function renderToday(){
       if(s) s.value = session.targetMinutes;
       const valDisp = document.getElementById('timeValDisplay');
       if(valDisp) valDisp.textContent = session.targetMinutes;
-      updateSummaryBar();
-      rescaleIfNeeded();
+      onTimeChange(false);
     });
   }
 
@@ -949,9 +1013,11 @@ function renderToday(){
   const countSlider = document.getElementById('countSlider');
   if(countSlider){
     countSlider.addEventListener('input', (e) => {
+      circuitManualOverride = false;
       session.targetCount = parseInt(e.target.value, 10);
       const valDisp = document.getElementById('countValDisplay');
       if(valDisp) valDisp.textContent = session.targetCount;
+      maybeAutoCircuit();
       updateSummaryBar();
     });
     countSlider.addEventListener('change', () => {
@@ -961,11 +1027,13 @@ function renderToday(){
   const countDecBtn = document.getElementById('countDecBtn');
   if(countDecBtn){
     countDecBtn.addEventListener('click', () => {
+      circuitManualOverride = false;
       session.targetCount = Math.max(2, session.targetCount - 1);
       const s = document.getElementById('countSlider');
       if(s) s.value = session.targetCount;
       const valDisp = document.getElementById('countValDisplay');
       if(valDisp) valDisp.textContent = session.targetCount;
+      maybeAutoCircuit();
       updateSummaryBar();
       if(session.items.length > 0) generateSession();
     });
@@ -973,11 +1041,13 @@ function renderToday(){
   const countIncBtn = document.getElementById('countIncBtn');
   if(countIncBtn){
     countIncBtn.addEventListener('click', () => {
+      circuitManualOverride = false;
       session.targetCount = Math.min(15, session.targetCount + 1);
       const s = document.getElementById('countSlider');
       if(s) s.value = session.targetCount;
       const valDisp = document.getElementById('countValDisplay');
       if(valDisp) valDisp.textContent = session.targetCount;
+      maybeAutoCircuit();
       updateSummaryBar();
       if(session.items.length > 0) generateSession();
     });
@@ -992,8 +1062,13 @@ function renderToday(){
       root.querySelectorAll('.intensity-stop-btn').forEach(b => {
         b.classList.toggle('active', b.dataset.intensity === session.intensity);
       });
+      const wasCircuit = session.circuit;
+      maybeAutoCircuit();
       updateSummaryBar();
-      if(session.items.length > 0) rescaleIfNeeded();
+      if(session.items.length > 0){
+        if(!wasCircuit && session.circuit) generateSession();
+        else rescaleIfNeeded();
+      }
     });
   });
 
@@ -1002,6 +1077,10 @@ function renderToday(){
   if(circuitToggle){
     circuitToggle.addEventListener('change', (e) => {
       session.circuit = e.target.checked;
+      circuitManualOverride = !e.target.checked;
+      autoCircuitTriggered = false;
+      const badge = document.getElementById('autoCircuitBadge');
+      if(badge) badge.style.display = 'none';
       const roundsWrap = document.getElementById('circuitRoundsChips');
       if(roundsWrap) roundsWrap.style.display = session.circuit ? 'flex' : 'none';
       updateSummaryBar();
@@ -1519,8 +1598,8 @@ async function deleteHistoryEntry(id){
 
 /* ---------------- Workout Player (Timer + Voice + Drinks Break + Circuit) ---------------- */
 const PREP_SECONDS = 3;
-let player = { active:false, index:0, phase:'idle', remaining:0, paused:false, timerId:null };
-let lastIllustrationIndex = -1;
+let player = { active:false, index:0, phase:'idle', remaining:0, paused:false, timerId:null, selectedStretchKey:'hamstring' };
+let lastIllustrationKey = '';
 
 function fmtClock(totalSeconds){
   const m = Math.floor(totalSeconds/60), s = totalSeconds%60;
@@ -1531,7 +1610,8 @@ function startWorkout(){
   if(session.items.length===0){ showToast('Generate a session first'); return; }
   session.items.forEach(e=> e.done=false);
   player.active = true; player.index = 0; player.paused = false;
-  lastIllustrationIndex = -1;
+  player.selectedStretchKey = COOLDOWN_STRETCHES[0].key;
+  lastIllustrationKey = '';
   requestScreenWakeLock();
   playBeep(880, 0.15);
   document.getElementById('playerOverlay').classList.add('show');
@@ -1635,11 +1715,16 @@ function workTick(){
       }
     } else {
       // Standard exercise mid-set cues
-      if(player.remaining === 30 && totalWork >= 45){
+      const halfway = Math.floor(totalWork / 2);
+      if(!ex.isCooldown && totalWork >= 20 && player.remaining === halfway){
+        speak('Halfway through');
+        playBeep(880, 0.14, 'sine');
+        vibrateDevice([90, 50, 90]);
+      }else if(player.remaining === 30 && totalWork >= 45 && halfway !== 30){
         speak('30 seconds left');
         playBeep(880, 0.18);
         vibrateDevice([100, 50, 100]);
-      }else if(player.remaining === 15 && totalWork >= 60){
+      }else if(player.remaining === 15 && totalWork >= 60 && halfway !== 15){
         speak('15 seconds');
         playBeep(880, 0.12);
         vibrateDevice([80]);
@@ -1706,8 +1791,10 @@ function renderPlayer(){
   const phaseLabel = document.getElementById('pPhaseLabel');
   const nameLabel = document.getElementById('pNameLabel');
   const timerLabel = document.getElementById('pTimerLabel');
+  const timerCapsule = document.getElementById('pTimerCapsule');
   const srLabel = document.getElementById('pSetsRepsLabel');
   const nextLabel = document.getElementById('pNextLabel');
+  const stretchHost = document.getElementById('pStretchHost');
   const bottom = document.getElementById('pBottomControls');
 
   if(player.phase === 'done'){
@@ -1717,6 +1804,8 @@ function renderPlayer(){
     phaseLabel.className = 'player-phase done';
     nameLabel.textContent = '';
     document.getElementById('pIllustration').innerHTML = '';
+    if(stretchHost) stretchHost.innerHTML = '';
+    if(timerCapsule) timerCapsule.classList.remove('rest-mode');
     timerLabel.textContent = '';
     srLabel.textContent = '';
     nextLabel.textContent = '';
@@ -1733,6 +1822,10 @@ function renderPlayer(){
     return;
   }
 
+  if(timerCapsule){
+    timerCapsule.classList.toggle('rest-mode', player.phase === 'prep');
+  }
+
   if(ex.isDrinksBreak){
     stepLabel.textContent = `DRINKS BREAK · ROUND ${ex.roundJustCompleted} COMPLETE`;
     phaseLabel.className = 'player-phase break';
@@ -1742,28 +1835,85 @@ function renderPlayer(){
     document.getElementById('pIllustration').innerHTML = `
       <div style="font-size:72px; line-height:1; display:flex; align-items:center; justify-content:center; height:100%; filter:drop-shadow(0 0 16px rgba(47,216,255,0.4));">💧</div>
     `;
-    lastIllustrationIndex = -1;
+    if(stretchHost) stretchHost.innerHTML = '';
+    lastIllustrationKey = '';
+  } else if(player.phase === 'prep'){
+    // Dedicated REST PERIOD view with calm breathing animation
+    stepLabel.textContent = ex.isCircuit
+      ? `ROUND ${ex.round} OF ${ex.totalRounds} · UP NEXT (${(ex.exerciseIndex || 0) + 1}/${ex.exerciseTotal || session.targetCount})`
+      : `UP NEXT · EXERCISE ${player.index + 1} OF ${session.items.length}`;
+    phaseLabel.className = 'player-phase prep';
+    phaseLabel.textContent = player.index === 0 ? 'REST & PREP' : 'REST PERIOD';
+    nameLabel.textContent = ex.name;
+    srLabel.textContent = 'Breathe & recover before next set';
+    if(stretchHost) stretchHost.innerHTML = '';
+
+    const illKey = `${player.index}-prep`;
+    if(illKey !== lastIllustrationKey){
+      document.getElementById('pIllustration').innerHTML = buildRestSVG('small');
+      lastIllustrationKey = illKey;
+    }
+  } else if(ex.isCooldown){
+    // Interactive 6-box Warm-Down Stretch Prompt Grid (non-prescriptive)
+    const activeStretch = COOLDOWN_STRETCHES.find(s => s.key === player.selectedStretchKey) || COOLDOWN_STRETCHES[0];
+    stepLabel.textContent = `WARM-DOWN · FREE STRETCH`;
+    phaseLabel.className = 'player-phase cooldown';
+    phaseLabel.textContent = 'Stretch & Recover';
+    nameLabel.textContent = activeStretch.name;
+    srLabel.textContent = activeStretch.cue;
+
+    const illKey = `${player.index}-cooldown-${activeStretch.key}`;
+    if(illKey !== lastIllustrationKey){
+      document.getElementById('pIllustration').innerHTML = buildFigureSVG(activeStretch.pattern, 'small');
+      lastIllustrationKey = illKey;
+    }
+
+    if(stretchHost){
+      stretchHost.innerHTML = `
+        <div class="stretch-prompt-wrap">
+          <div class="stretch-prompt-hint">Tap any stretch prompt to focus (no fixed order)</div>
+          <div class="stretch-prompt-grid">
+            ${COOLDOWN_STRETCHES.map(s => `
+              <button type="button" class="stretch-prompt-tile ${s.key === activeStretch.key ? 'active' : ''}" data-stretch-key="${s.key}">
+                ${buildFigureSVG(s.pattern, 'mini')}
+                <span class="stretch-prompt-name">${escapeHtml(s.name)}</span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+      stretchHost.querySelectorAll('[data-stretch-key]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          player.selectedStretchKey = btn.dataset.stretchKey;
+          renderPlayer();
+        });
+      });
+    }
   } else if(ex.isCircuit){
     stepLabel.textContent = `ROUND ${ex.round} OF ${ex.totalRounds} · MOVE ${(ex.exerciseIndex || 0) + 1} OF ${ex.exerciseTotal || session.targetCount}`;
     srLabel.textContent = `Round ${ex.round} of ${ex.totalRounds}`;
     phaseLabel.className = 'player-phase ' + player.phase;
-    phaseLabel.textContent = player.phase==='prep' ? 'Get ready' : 'Work';
+    phaseLabel.textContent = 'Work';
     nameLabel.textContent = ex.name;
+    if(stretchHost) stretchHost.innerHTML = '';
 
-    if(player.index !== lastIllustrationIndex){
+    const illKey = `${player.index}-work`;
+    if(illKey !== lastIllustrationKey){
       document.getElementById('pIllustration').innerHTML = buildFigureSVG(patternForExercise(ex), 'small');
-      lastIllustrationIndex = player.index;
+      lastIllustrationKey = illKey;
     }
   } else {
     stepLabel.textContent = `EXERCISE ${player.index+1} OF ${session.items.length}`;
     srLabel.textContent = ex.setsReps || '';
     phaseLabel.className = 'player-phase ' + player.phase;
-    phaseLabel.textContent = player.phase==='prep' ? 'Get ready' : 'Work';
+    phaseLabel.textContent = 'Work';
     nameLabel.textContent = ex.name;
+    if(stretchHost) stretchHost.innerHTML = '';
 
-    if(player.index !== lastIllustrationIndex){
+    const illKey = `${player.index}-work`;
+    if(illKey !== lastIllustrationKey){
       document.getElementById('pIllustration').innerHTML = buildFigureSVG(patternForExercise(ex), 'small');
-      lastIllustrationIndex = player.index;
+      lastIllustrationKey = illKey;
     }
   }
 

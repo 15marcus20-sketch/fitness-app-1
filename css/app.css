@@ -1336,3 +1336,89 @@ nav.tabbar {
   color: #FFFFFF;
   box-shadow: 0 2px 8px rgba(13, 148, 136, 0.3);
 }
+
+/* ==========================================================================
+   MODS: Rest Phase Clarity, Auto-Circuit Pill & Interactive Warm-Down Grid
+   ========================================================================== */
+.player-phase.prep {
+  background: #E0F2FE;
+  color: #0369A1;
+}
+.player-phase.cooldown {
+  background: var(--accent-light);
+  color: var(--accent);
+}
+.player-timer-capsule.rest-mode {
+  background: #F0F9FF;
+  box-shadow: inset 0 2px 6px rgba(3, 105, 161, 0.08);
+}
+
+.auto-circuit-pill {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 7px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  border-radius: var(--radius-pill);
+  background: var(--accent-light);
+  color: var(--accent);
+  vertical-align: middle;
+}
+
+.stretch-prompt-wrap {
+  width: 100%;
+  max-width: 420px;
+  margin: 10px auto 4px;
+}
+.stretch-prompt-hint {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--ink-secondary);
+  margin-bottom: 8px;
+  text-align: center;
+}
+.stretch-prompt-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.stretch-prompt-tile {
+  background: var(--card, #FFFFFF);
+  border: none;
+  border-radius: 16px;
+  padding: 8px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05);
+  transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+  color: var(--ink);
+}
+.stretch-prompt-tile:active {
+  transform: scale(0.96);
+}
+.stretch-prompt-tile.active {
+  background: var(--accent-light);
+  box-shadow: 0 4px 14px rgba(13, 148, 136, 0.18), inset 0 0 0 2px var(--accent);
+}
+.stretch-prompt-tile svg {
+  width: 34px;
+  height: 40px;
+}
+.stretch-prompt-name {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+  color: var(--ink);
+}
+.stretch-prompt-tile.active .stretch-prompt-name {
+  color: var(--accent);
+}

@@ -3,7 +3,7 @@
    Enables complete offline standalone operation on Android & mobile browsers.
    ========================================================================== */
 
-const CACHE_NAME = 'ontrack-app-v2.3.1';
+const CACHE_NAME = 'ontrack-app-v2.3.2';
 
 const CORE_ASSETS = [
   './',
