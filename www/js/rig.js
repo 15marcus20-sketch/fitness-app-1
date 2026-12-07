@@ -40,6 +40,7 @@ function patternForExercise(ex){
 }
 function buildFigureSVG(pattern, sizeClass){
   return `<svg class="illustration ${sizeClass||''} anim-${pattern}" viewBox="0 0 120 160" preserveAspectRatio="xMidYMid meet">
+    <ellipse class="ground-shadow" cx="60" cy="148" rx="28" ry="4"/>
     <g class="rig">
       <g transform="translate(60,90)">
         <g class="bodyRotate">
@@ -76,6 +77,60 @@ function buildFigureSVG(pattern, sizeClass){
           <g class="legR">
             <line class="seg seg-thighR" x1="0" y1="0" x2="3" y2="30"/>
             <g transform="translate(3,30)">
+              <g class="kneeR">
+                <line class="seg seg-calfR" x1="0" y1="0" x2="2" y2="27"/>
+              </g>
+            </g>
+          </g>
+        </g>
+      </g>
+    </g>
+  </svg>`;
+}
+
+/**
+ * Calm, gently breathing rest-period illustration with a pulsing recovery halo.
+ */
+function buildRestSVG(sizeClass){
+  return `<svg class="illustration ${sizeClass||''} anim-rest" viewBox="0 0 120 160" preserveAspectRatio="xMidYMid meet">
+    <circle class="rest-halo" cx="60" cy="82" r="54"/>
+    <ellipse class="ground-shadow" cx="60" cy="148" rx="24" ry="4"/>
+    <g class="rig">
+      <g transform="translate(60,90)">
+        <g class="bodyRotate">
+          <g class="upperBody">
+            <line class="seg seg-torso" x1="0" y1="0" x2="0" y2="-50"/>
+            <g transform="translate(0,-50)">
+              <circle class="seg seg-head" cx="0" cy="-14" r="9"/>
+              <g class="armL">
+                <line class="seg seg-upperarmL" x1="0" y1="0" x2="-4" y2="22"/>
+                <g transform="translate(-4,22)">
+                  <g class="elbowL">
+                    <line class="seg seg-forearmL" x1="0" y1="0" x2="-2" y2="21"/>
+                  </g>
+                </g>
+              </g>
+              <g class="armR">
+                <line class="seg seg-upperarmR" x1="0" y1="0" x2="4" y2="22"/>
+                <g transform="translate(4,22)">
+                  <g class="elbowR">
+                    <line class="seg seg-forearmR" x1="0" y1="0" x2="2" y2="21"/>
+                  </g>
+                </g>
+              </g>
+            </g>
+          </g>
+          <g class="legL">
+            <line class="seg seg-thighL" x1="0" y1="0" x2="-4" y2="30"/>
+            <g transform="translate(-4,30)">
+              <g class="kneeL">
+                <line class="seg seg-calfL" x1="0" y1="0" x2="-2" y2="27"/>
+              </g>
+            </g>
+          </g>
+          <g class="legR">
+            <line class="seg seg-thighR" x1="0" y1="0" x2="4" y2="30"/>
+            <g transform="translate(4,30)">
               <g class="kneeR">
                 <line class="seg seg-calfR" x1="0" y1="0" x2="2" y2="27"/>
               </g>

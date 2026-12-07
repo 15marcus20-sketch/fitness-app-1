@@ -2,20 +2,85 @@ let exercises = [];
 let history = [];
 let profiles = [];
 let userEquipment = [];
+const EQUIPMENT_ICONS = {
+  "Bodyweight": {
+    svg: `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.5" r="2.2"/><path d="M12 7v6.5M8 9.5l4 2 4-2M9 20.5l3-7 3 7"/></svg>`,
+    sub: "Calisthenics"
+  },
+  "Dumbbells": {
+    svg: `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5v14M3 7.5v9M9 7.5v9M6 12h12M18 5v14M15 7.5v9M21 7.5v9"/></svg>`,
+    sub: "Free weights"
+  },
+  "Kettlebell": {
+    svg: `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8a4 4 0 0 1 8 0M7 8h10a5 5 0 0 1 5 5c0 4-3 7-7 7H9c-4 0-7-3-7-7a5 5 0 0 1 5-5z"/></svg>`,
+    sub: "Cast iron"
+  },
+  "Resistance Band": {
+    svg: `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="12" rx="9" ry="4.5" transform="rotate(-25 12 12)"/><ellipse cx="12" cy="12" rx="6" ry="2.5" transform="rotate(-25 12 12)"/></svg>`,
+    sub: "Tension bands"
+  },
+  "Chair/Bench": {
+    svg: `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="10" width="18" height="3" rx="1.5"/><line x1="6" y1="13" x2="4" y2="20"/><line x1="18" y1="13" x2="20" y2="20"/><line x1="5" y1="16.5" x2="19" y2="16.5"/></svg>`,
+    sub: "Flat bench"
+  },
+  "Wall": {
+    svg: `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3.5" width="16" height="17" rx="2"/><line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="12" y1="3.5" x2="12" y2="9"/><line x1="8" y1="9" x2="8" y2="15"/><line x1="16" y1="9" x2="16" y2="15"/><line x1="12" y1="15" x2="12" y2="20.5"/></svg>`,
+    sub: "Vertical plane"
+  },
+  "Jump rope": {
+    svg: `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3.5" width="3" height="7" rx="1"/><rect x="17" y="3.5" width="3" height="7" rx="1"/><path d="M5.5 10.5c0 7.5 13 7.5 13 0"/></svg>`,
+    sub: "Speed rope"
+  },
+  "Stairs": {
+    svg: `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h4.5v-4h4.5v-4H17.5V7H21"/></svg>`,
+    sub: "Step incline"
+  },
+  "Pull-up Bar": {
+    svg: `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="2" y1="6" x2="22" y2="6"/><line x1="6" y1="6" x2="6" y2="16"/><line x1="18" y1="6" x2="18" y2="16"/><circle cx="6" cy="18" r="1.5"/><circle cx="18" cy="18" r="1.5"/></svg>`,
+    sub: "Bar rig"
+  }
+};
+const FOCUS_OPTIONS = [
+  { 
+    key: "strength", 
+    label: "Strength", 
+    svg: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4v16M2 7v10M10 7v10M6 12h12M18 4v16M14 7v10M22 7v10"/></svg>` 
+  },
+  { 
+    key: "cardio", 
+    label: "Cardio", 
+    svg: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/><path d="M8 12h2.5l1.5 -3l2 6l1.5 -3h2"/></svg>` 
+  },
+  { 
+    key: "core", 
+    label: "Core", 
+    svg: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a12 12 0 0 0 8.5 3A12 12 0 0 1 12 21 12 12 0 0 1 3.5 6 12 12 0 0 0 12 3z"/><path d="M12 7.5v9M8.5 11h7M9.5 14.5h5"/></svg>` 
+  },
+  { 
+    key: "mobility", 
+    label: "Mobility", 
+    svg: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12c3-4 6-4 9 0s6 4 9 0M2 7c3-3 6-3 9 0s6 3 9 0M2 17c3-3 6-3 9 0s6 3 9 0"/></svg>` 
+  }
+];
 let session = { 
   targetMinutes: 20, 
   targetCount: 6, 
   intensity: 'balanced', // 'steady', 'balanced', 'hiit'
   circuit: false,
-  circuitRounds: 3,
+  circuitRounds: 2,
   warmup: true,
   warmupSeconds: 60,
   cooldown: true,
   cooldownSeconds: 120,
-  categories: [], 
+  categories: ["strength", "cardio", "core", "mobility"], 
   items: [] 
 };
+let circuitManualOverride = false;
+let autoCircuitTriggered = false;
 let libraryTab = 'all'; // 'all' or 'back'
+let libraryFormOpen = false;
+let librarySearch = '';
+let libraryCatFilter = 'all';
 let backFilter = 'all'; // 'all', 'spine-friendly', 'stabilizer', 'decompression', 'requires-mod'
 let editingExerciseId = null;
 let exerciseFormEquipment = [];
@@ -50,20 +115,29 @@ function makeWarmupItem(seconds){
   };
 }
 
+const COOLDOWN_STRETCHES = [
+  { key: 'hamstring', name: 'Hamstring Fold', cue: 'Hinge softly at hips, relax neck', pattern: 'hamstring' },
+  { key: 'hipflexor', name: 'Hip Flexor', cue: 'Gentle lunge lean, open front hip', pattern: 'hipflexor' },
+  { key: 'chest', name: 'Chest Opener', cue: 'Hands behind back, lift chest', pattern: 'stretch' },
+  { key: 'quad', name: 'Quad Stretch', cue: 'Hold ankle gently, knees together', pattern: 'stretch' },
+  { key: 'shoulder', name: 'Shoulder Roll', cue: 'Slow backward circles, drop tension', pattern: 'shoulderroll' },
+  { key: 'back', name: 'Back Release', cue: 'Gentle spinal fold & deep breath', pattern: 'forwardfold' }
+];
+
 function makeCooldownItem(seconds){
   return {
     id: 'cooldown-' + uid(),
     baseId: 'cooldown',
-    name: 'Warm-Down: Yoga Stretch & Mobility',
+    name: 'Warm-Down: Stretch Prompts',
     category: 'mobility',
     duration: Math.max(1, Math.round(seconds/60)),
     workSeconds: seconds,
     restSeconds: 0,
-    setsReps: `${Math.round(seconds/60)} min full-body stretch`,
+    setsReps: `${Math.round(seconds/60)} min free stretch · Pick any`,
     equipment: ['Bodyweight'],
-    pattern: 'catcow',
+    pattern: 'hamstring',
     backClass: 'decompression',
-    backMod: 'Gentle spinal decompression. Breathe deeply into the lower back and chest.',
+    backMod: 'Pick any stretch prompt that feels tight. Breathe slowly into the stretch.',
     isCooldown: true,
     done: false
   };
@@ -87,6 +161,10 @@ function makeDrinksBreakItem(roundJustCompleted, nextRound, seconds = 45){
     done: false
   };
 }
+
+const MAX_WORKOUT_MINUTES = 45;
+const MIN_WORKOUT_MINUTES = 5;
+const AUTO_CIRCUIT_THRESHOLD_SEC = 90;
 
 function getDrinksBreakSeconds(intensity){
   if(intensity === 'steady') return 60;
@@ -180,7 +258,7 @@ function generateItemsFor(cfg){
   const intensity = cfg.intensity || 'balanced';
 
   if(cfg.circuit){
-    const rounds = cfg.circuitRounds || 3;
+    const rounds = Math.min(3, Math.max(1, cfg.circuitRounds || 2));
     const drinksSec = getDrinksBreakSeconds(intensity);
     const totalDrinksTime = (rounds > 1) ? ((rounds - 1) * drinksSec) : 0;
     const availSec = Math.max(60, (cfg.targetMinutes * 60) - warmupSec - cooldownSec - totalDrinksTime);
@@ -376,7 +454,7 @@ function addToSession(exId){
   if(!ex) return;
 
   if(session.circuit){
-    const rounds = session.circuitRounds || 3;
+    const rounds = Math.min(3, Math.max(1, session.circuitRounds || 2));
     const cooldownItem = session.items.find(i => i.isCooldown);
     session.items = session.items.filter(i => !i.isCooldown);
 
@@ -633,401 +711,458 @@ async function saveProfileForm(){
 }
 
 /* ---------------- Render: Today ---------------- */
+function estimateSingleMoveWorkSec(){
+  const wSec = session.warmup ? (session.warmupSeconds + 10) : 0;
+  const cSec = session.cooldown ? session.cooldownSeconds : 0;
+  const availSec = Math.max(60, (session.targetMinutes * 60) - wSec - cSec);
+  const slotSec = Math.max(20, Math.round(availSec / Math.max(1, session.targetCount)));
+  return getTimingForSlot(slotSec, session.intensity || 'balanced').work;
+}
+
 function renderToday(){
   const root = document.getElementById('view-today');
-  const segCount = 20;
-  let segsHtml = '', captionText = '';
+  if(!root) return;
+
+  const minMins = MIN_WORKOUT_MINUTES;
+  const maxMins = MAX_WORKOUT_MINUTES;
+  const minEx = 2;
+  const maxEx = 15;
+  const thresholdSec = AUTO_CIRCUIT_THRESHOLD_SEC;
+
+  session.targetMinutes = Math.min(maxMins, Math.max(minMins, session.targetMinutes));
+  session.targetCount = Math.min(maxEx, Math.max(minEx, session.targetCount));
 
   const coreCount = session.items.filter(i => !i.isWarmup && !i.isCooldown && !i.isDrinksBreak).length;
   const totalDuration = session.items.reduce((s,e) => s + e.duration, 0);
-  const target = session.targetMinutes;
-  const filledSegs = Math.round((totalDuration / Math.max(target,1)) * segCount);
-
-  for(let i=0; i<segCount; i++){
-    let cls = 'meter-seg';
-    if(i < filledSegs){
-      if(totalDuration > target) cls += ' fill-over';
-      else if(i > segCount*0.75) cls += ' fill-teal';
-      else cls += ' fill-amber';
-    }
-    segsHtml += `<div class="${cls}"></div>`;
-  }
-  captionText = `${Math.round(totalDuration)} / ${target} MIN · ${coreCount} MOVES`;
+  const estWorkSec = estimateSingleMoveWorkSec();
+  const isOverThreshold = estWorkSec > thresholdSec;
 
   root.innerHTML = `
-    <!-- Panel 1: My Equipment (No explanation text) -->
-    <div class="panel">
-      <div class="eyebrow">My Equipment</div>
-      <div class="chip-grid" id="gearGrid">
-        ${EQUIPMENT_OPTIONS.map(eq=>`<div class="chip teal ${userEquipment.includes(eq)?'on':''}" data-geq="${escapeAttr(eq)}">${eq}</div>`).join('')}
+    <!-- 1. Equipment Selection at the Top -->
+    <div class="section-title">Equipment Available</div>
+    <div class="equipment-grid" id="gearGrid">
+      ${EQUIPMENT_OPTIONS.map(eq => {
+        const isSelected = userEquipment.includes(eq);
+        const meta = EQUIPMENT_ICONS[eq] || { svg: "", sub: "" };
+        return `
+          <button type="button" class="equipment-tile ${isSelected ? 'active' : ''}" data-geq="${escapeAttr(eq)}">
+            <span class="tile-dot"></span>
+            <div class="tile-icon-svg">${meta.svg}</div>
+            <span class="tile-label">${escapeHtml(eq)}</span>
+          </button>
+        `;
+      }).join('')}
+    </div>
+
+    <!-- 2. Focus Area: Prominent 4-Tile Selection -->
+    <div class="section-title">Focus Area</div>
+    <div class="focus-grid" id="focusGrid">
+      ${FOCUS_OPTIONS.map(f => {
+        const isActive = session.categories.includes(f.key);
+        return `
+          <button type="button" class="focus-card ${isActive ? 'active' : ''}" data-cat="${f.key}">
+            <div class="focus-icon-wrap">${f.svg}</div>
+            <div class="focus-name">${f.label}</div>
+            <div class="focus-check">✓</div>
+          </button>
+        `;
+      }).join('')}
+    </div>
+
+    <!-- 3. Main Adjusters: Time, Exercises & Circuit Rounds directly under Exercises -->
+    <div class="section-title">Workout Adjusters</div>
+    <div class="slider-metric-card">
+      <div class="slider-metric-header">
+        <span class="slider-metric-label">Total Time</span>
+        <span class="slider-metric-value"><span id="timeValDisplay">${session.targetMinutes}</span><small>min</small></span>
+      </div>
+      <div class="slider-stepper-row">
+        <button type="button" class="stepper-btn" id="timeDecBtn" aria-label="Decrease time">−</button>
+        <input type="range" min="${minMins}" max="${maxMins}" step="1" value="${session.targetMinutes}" id="timeSlider" class="studio-slider">
+        <button type="button" class="stepper-btn" id="timeIncBtn" aria-label="Increase time">+</button>
       </div>
     </div>
 
-    <!-- Panel 2: Warm-Up & Warm-Down (No explanation text) -->
-    <div class="panel">
-      <div class="eyebrow">Warm-Up &amp; Warm-Down</div>
-      
-      <div class="toggle-row" style="margin-top:12px;">
-        <label class="toggle-label">
+    <div class="slider-metric-card">
+      <div class="slider-metric-header">
+        <span class="slider-metric-label">Exercises</span>
+        <span class="slider-metric-value"><span id="countValDisplay">${session.targetCount}</span><small>moves</small></span>
+      </div>
+      <div class="slider-stepper-row">
+        <button type="button" class="stepper-btn" id="countDecBtn" aria-label="Decrease exercises">−</button>
+        <input type="range" min="${minEx}" max="${maxEx}" step="1" value="${session.targetCount}" id="countSlider" class="studio-slider">
+        <button type="button" class="stepper-btn" id="countIncBtn" aria-label="Increase exercises">+</button>
+      </div>
+    </div>
+
+    <!-- Circuit Mode & 1-3 Rounds directly under Exercises -->
+    <div class="options-row-card circuit-under-ex">
+      <div class="circuit-toggle-wrap">
+        <span class="circuit-label">
+          Circuit Mode
+          <span class="auto-circuit-pill" id="autoCircuitBadge" style="${autoCircuitTriggered && session.circuit ? '' : 'display:none;'}">AUTO</span>
+          <button type="button" class="manual-override-pill" id="resetAutoCircuitBtn" style="${circuitManualOverride && isOverThreshold && !session.circuit ? '' : 'display:none;'}" title="Tap to re-enable auto-circuit">RESET AUTO</button>
+        </span>
+        <label class="circuit-switch">
+          <input type="checkbox" id="circuitToggle" ${session.circuit ? 'checked' : ''}>
+          <span class="circuit-slider-ui"></span>
+        </label>
+      </div>
+      <div class="circuit-rounds-selector" id="circuitRoundsChips" style="${session.circuit ? '' : 'display:none;'}">
+        ${[1, 2, 3].map(r => `<button type="button" class="round-chip ${session.circuitRounds===r?'active':''}" data-crounds="${r}">${r} ${r===1?'Round':'Rounds'}</button>`).join('')}
+      </div>
+    </div>
+
+    <!-- 4. Workout Intensity: 3 Clean Interactive Stops -->
+    <div class="intensity-card">
+      <div class="intensity-header">
+        <span class="intensity-label">Intensity</span>
+        <span class="intensity-tag" id="intensityLabel">${session.intensity.toUpperCase()}</span>
+      </div>
+      <div class="intensity-stops" id="intensityStops">
+        <button type="button" class="intensity-stop-btn ${session.intensity==='steady'?'active':''}" data-intensity="steady">
+          <div class="stop-name">Steady</div>
+          <div class="stop-rest">Longer Rest</div>
+        </button>
+        <button type="button" class="intensity-stop-btn ${session.intensity==='balanced'?'active':''}" data-intensity="balanced">
+          <div class="stop-name">Balanced</div>
+          <div class="stop-rest">Moderate Pace</div>
+        </button>
+        <button type="button" class="intensity-stop-btn ${session.intensity==='hiit'?'active':''}" data-intensity="hiit">
+          <div class="stop-name">HIIT</div>
+          <div class="stop-rest">Max Burn</div>
+        </button>
+      </div>
+    </div>
+
+    <!-- Discreet Warm-Up / Warm-Down -->
+    <div class="options-row-card options-warmup-card">
+      <div class="warmup-discreet-row" style="margin-top:0; padding-top:0; border-top:none;">
+        <label class="discreet-check-label">
           <input type="checkbox" id="warmupToggle" ${session.warmup ? 'checked' : ''}>
-          <span>Warm-Up (Jumping Jacks)</span>
+          <span>Warm-Up</span>
         </label>
-        <div class="chip-grid" id="warmupTimeChips" style="margin:0;">
-          ${[30, 45, 60, 90].map(s=>`<div class="chip sm ${session.warmupSeconds===s?'on':''}" data-wtime="${s}">${s}s</div>`).join('')}
-        </div>
-      </div>
-
-      <div class="toggle-row" style="border-top:1px solid rgba(255,255,255,0.06); margin-top:10px; padding-top:10px;">
-        <label class="toggle-label">
+        <label class="discreet-check-label">
           <input type="checkbox" id="cooldownToggle" ${session.cooldown ? 'checked' : ''}>
-          <span>Warm-Down (Yoga Stretch)</span>
+          <span>Warm-Down</span>
         </label>
-        <div class="chip-grid" id="cooldownTimeChips" style="margin:0;">
-          ${[60, 120, 180].map(s=>`<div class="chip sm ${session.cooldownSeconds===s?'on':''}" data-cdtime="${s}">${Math.round(s/60)}m</div>`).join('')}
-        </div>
       </div>
     </div>
 
-    <!-- Panel 3: Build Workout (2 Sliders + 3 Intensity Options + Circuit Mode) -->
-    <div class="panel">
-      <div class="eyebrow">Build Workout</div>
-
-      <!-- Variable 1: Total Time Slider -->
-      <div class="slider-control" style="margin-top:14px;">
-        <div class="slider-header">
-          <span class="slider-label">Total Time</span>
-          <div class="slider-display">
-            <span class="slider-val" id="timeValDisplay">${session.targetMinutes}</span>
-            <span class="slider-unit">MIN</span>
-          </div>
-        </div>
-        <div class="slider-track-wrap">
-          <button class="nudge-btn" id="timeDecBtn" aria-label="Decrease time">&#8722;</button>
-          <input type="range" min="5" max="60" step="1" value="${session.targetMinutes}" id="timeSlider" class="custom-range">
-          <button class="nudge-btn" id="timeIncBtn" aria-label="Increase time">&#43;</button>
-        </div>
-        <div class="tick-row">
-          <span>5 min</span>
-          <span>20 min</span>
-          <span>40 min</span>
-          <span>60 min</span>
-        </div>
-      </div>
-
-      <!-- Variable 2: Exercises Slider -->
-      <div class="slider-control" style="margin-top:22px;">
-        <div class="slider-header">
-          <span class="slider-label">Exercises</span>
-          <div class="slider-display">
-            <span class="slider-val" id="countValDisplay">${session.targetCount}</span>
-            <span class="slider-unit">MOVES</span>
-          </div>
-        </div>
-        <div class="slider-track-wrap">
-          <button class="nudge-btn" id="countDecBtn" aria-label="Decrease exercises">&#8722;</button>
-          <input type="range" min="2" max="15" step="1" value="${session.targetCount}" id="countSlider" class="custom-range">
-          <button class="nudge-btn" id="countIncBtn" aria-label="Increase exercises">&#43;</button>
-        </div>
-        <div class="tick-row">
-          <span>2</span>
-          <span>5</span>
-          <span>10</span>
-          <span>15</span>
-        </div>
-      </div>
-
-      <!-- 3 Workout Intensity Options -->
-      <div class="intensity-wrap">
-        <div class="slider-header" style="margin-bottom:8px;">
-          <span class="slider-label" style="font-size:18px;">Workout Intensity</span>
-          <span class="intensity-status-badge ${session.intensity}">
-            ${session.intensity === 'steady' ? '🟢 Steady' : session.intensity === 'hiit' ? '🔴 High / HIIT' : '🟡 Balanced'}
-          </span>
-        </div>
-        <div class="intensity-selector">
-          <div class="intensity-btn ${session.intensity==='steady'?'active':''}" data-intensity="steady">
-            <span class="i-dot steady"></span>
-            <span class="i-title">Steady</span>
-            <span class="i-sub">Longer Rest</span>
-          </div>
-          <div class="intensity-btn ${session.intensity==='balanced'?'active':''}" data-intensity="balanced">
-            <span class="i-dot balanced"></span>
-            <span class="i-title">Balanced</span>
-            <span class="i-sub">Moderate Pace</span>
-          </div>
-          <div class="intensity-btn ${session.intensity==='hiit'?'active':''}" data-intensity="hiit">
-            <span class="i-dot hiit"></span>
-            <span class="i-title">HIIT</span>
-            <span class="i-sub">Max Burn</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Circuit Option -->
-      <div style="margin-top:20px; padding-top:14px; border-top:1px solid rgba(255,255,255,0.06);">
-        <div class="toggle-row">
-          <label class="toggle-label">
-            <input type="checkbox" id="circuitToggle" ${session.circuit ? 'checked' : ''}>
-            <span style="font-weight:600; font-size:16px;">Circuit Mode</span>
-          </label>
-          <div class="chip-grid" id="circuitRoundsChips" style="margin:0; ${session.circuit ? '' : 'display:none;'}">
-            ${[2, 3, 4, 5].map(r => `<div class="chip sm ${session.circuitRounds===r?'on':''}" data-crounds="${r}">${r} Rounds</div>`).join('')}
-          </div>
-        </div>
-      </div>
-
-      <!-- Live Formula Pill -->
-      <div class="calc-preview-pill" id="calcPreviewPill">
-        ${getWorkoutFormula(session.targetMinutes, session.targetCount, session.circuit, session.circuitRounds, session.intensity, session.warmup, session.warmupSeconds, session.cooldown, session.cooldownSeconds)}
-      </div>
-
-      <!-- Optional Focus Filters -->
-      <div class="eyebrow" style="margin-top:22px;">Focus (Optional Filter)</div>
-      <div class="chip-grid" id="focusChips" style="margin-top:8px;">
-        ${CATEGORIES.filter(c=>c!=='yoga').map(c=>`<div class="chip ${session.categories.includes(c)?'on':''}" data-cat="${c}">${CAT_LABEL[c]}</div>`).join('')}
-      </div>
-
-      <button class="btn btn-primary" id="genBtn" style="margin-top:18px;">Generate Workout</button>
+    <!-- 5. Summary Bar + Generate Workout Execution Button (Deep Teal) -->
+    <div class="summary-bar" id="summaryBar">
+      <span id="sumTime">${session.targetMinutes} MIN</span>
+      <span class="summary-dot"></span>
+      <span id="sumMoves">${session.circuit ? `${session.circuitRounds} ${session.circuitRounds===1?'ROUND':'ROUNDS'}` : `${session.targetCount} MOVES`}</span>
+      <span class="summary-dot"></span>
+      <span id="sumIntensity">${session.intensity.toUpperCase()}</span>
+    </div>
+    <button type="button" class="btn-generate-pill" id="genBtn">⚡ Generate Workout</button>
+    <div style="text-align:center; margin:8px 0 4px;">
+      <button type="button" class="btn-link-builder" id="openBuilderLink">Or build custom routine &rarr;</button>
     </div>
 
-    <!-- Active Session List / Empty State -->
+    <!-- 6. Generated Workout + Start Workout Execution Button (Energetic Coral/Orange) -->
     ${session.items.length > 0 ? `
-    <div class="panel">
-      <div class="meter-caption"><span>SESSION LOAD</span><span>${captionText}</span></div>
-      <div class="meter">${segsHtml}</div>
-    </div>
-    <div id="sessionList"></div>
-    <button class="btn btn-ghost" id="addRandomBtn">&#43; Add exercise</button>
-    <button class="btn btn-primary" id="startWorkoutBtn">&#9654; Start workout</button>
-    <button class="btn btn-ghost" id="finishBtn">Finish &amp; log session</button>
-    <button class="btn btn-ghost" id="saveProfileBtn">Save as profile</button>
+      <div class="session-summary-card">
+        <div class="session-summary-title">Today's Workout</div>
+        <div class="session-summary-meta">${Math.round(totalDuration)} MIN · ${coreCount} MOVES</div>
+      </div>
+      <div id="sessionList"></div>
+      <button type="button" class="btn-start-pill" id="startWorkoutBtn" style="margin-top:14px;">▶ Start Workout</button>
+      <button type="button" class="btn-ghost-pill" id="addRandomBtn">+ Add Exercise</button>
+      <button type="button" class="btn-ghost-pill" id="finishBtn">Finish &amp; Log Session</button>
+      <button type="button" class="btn-ghost-pill" id="saveProfileBtn">Save As Profile</button>
     ` : `
-    <div class="empty">
-      <div class="glyph">&#9673;</div>
-      <p>No workout generated yet.<br>Set your time, exercises, and intensity above,<br>then tap Generate Workout.</p>
-    </div>
+      <div style="text-align:center; padding:32px 16px; color:var(--ink-secondary); font-size:14px; font-weight:500;">
+        Set your workout parameters above and tap Generate Workout.
+      </div>
     `}
   `;
 
-  // Render Session Items (grouped by Round if Circuit + Drinks Breaks)
+  // Render Workout List Items (Minimalist: Stick Figure + Name + Swap + Check)
   if(session.items.length > 0){
     const list = document.getElementById('sessionList');
-    let currentRenderRound = 0;
-    list.innerHTML = session.items.map((e, i) => {
-      let roundBanner = '';
-      if(e.isCircuit && e.round !== currentRenderRound && !e.isDrinksBreak){
-        currentRenderRound = e.round;
-        roundBanner = `<div class="circuit-round-banner">ROUND ${e.round} OF ${e.totalRounds}</div>`;
-      }
+    if(list){
+      let currentRenderRound = 0;
+      list.innerHTML = session.items.map((e, i) => {
+        let roundBanner = '';
+        if(e.isCircuit && e.round !== currentRenderRound && !e.isDrinksBreak){
+          currentRenderRound = e.round;
+          roundBanner = `<div class="circuit-round-badge">ROUND ${e.round} OF ${e.totalRounds}</div>`;
+        }
 
-      // Special Drinks Break Card
-      if(e.isDrinksBreak){
-        return `
-          <div class="drinks-break-card">
-            <div class="drinks-icon">💧</div>
-            <div class="drinks-body">
-              <div class="drinks-title">Drinks Break · ${e.workSeconds}s</div>
-              <div class="drinks-sub">Catch your breath &amp; hydrate before Round ${e.nextRound}</div>
+        if(e.isDrinksBreak){
+          return `
+            <div class="drinks-break-row">
+              <span class="drinks-break-icon">💧</span>
+              <div class="drinks-break-text">Drinks Break · ${e.workSeconds}s</div>
+              <div class="check-circle-clean ${e.done ? 'done' : ''}" data-toggle="${i}" style="margin-left:auto;">✓</div>
             </div>
-            <div class="ex-check ${e.done?'done':''}" data-toggle="${i}">${e.done?'&#10003;':''}</div>
+          `;
+        }
+
+        return roundBanner + `
+          <div class="ex-row-clean">
+            <div class="ex-fig-clean">${buildFigureSVG(patternForExercise(e), 'small mini')}</div>
+            <div class="ex-name-clean ${e.done ? 'done' : ''}">${escapeHtml(e.name)}</div>
+            <div class="ex-controls-clean">
+              <button type="button" class="btn-swap-clean" data-swap="${i}" title="Swap exercise">↻</button>
+              <div class="check-circle-clean ${e.done ? 'done' : ''}" data-toggle="${i}">✓</div>
+            </div>
           </div>
         `;
-      }
-
-      return roundBanner + `
-        <div class="ex-card">
-          <div class="ex-illustration">${buildFigureSVG(patternForExercise(e), 'small mini')}</div>
-          <div class="ex-check ${e.done?'done':''}" data-toggle="${i}">${e.done?'&#10003;':''}</div>
-          <div class="ex-body">
-            <div class="ex-name ${e.done?'done':''}">
-              ${escapeHtml(e.name)}
-              ${e.isWarmup ? `<span class="tag warmup" style="margin-left:6px;">WARM-UP</span>` : ''}
-              ${e.isCooldown ? `<span class="tag cooldown" style="margin-left:6px;">WARM-DOWN</span>` : ''}
-              ${e.isCircuit ? `<span class="tag circuit-tag" style="margin-left:6px;">RND ${e.round}/${e.totalRounds}</span>` : ''}
-            </div>
-            <div class="ex-meta">
-              <span class="tag">${CAT_LABEL[e.category]||'Exercise'}</span>
-              ${e.backClass && typeof BACK_CLASSES !== 'undefined' && BACK_CLASSES[e.backClass] ? `
-                <span class="tag back-badge" style="border:1px solid ${BACK_CLASSES[e.backClass].color}; color:${BACK_CLASSES[e.backClass].color};">
-                  ${BACK_CLASSES[e.backClass].badge}
-                </span>
-              ` : ''}
-              <span>${e.workSeconds}s work</span>
-              ${e.restSeconds > 0 ? `<span>${e.restSeconds}s rest</span>` : ''}
-            </div>
-          </div>
-          <div class="ex-actions">
-            <button class="icon-btn" data-swap="${i}" title="Swap">&#8635;</button>
-            <button class="icon-btn" data-remove="${i}" title="Remove">&#10005;</button>
-          </div>
-        </div>
-      `;
-    }).join('');
+      }).join('');
+    }
   }
 
-  // Live Formula Helper
-  const updateCalcPill = () => {
-    const pill = document.getElementById('calcPreviewPill');
-    if(pill){
-      pill.textContent = getWorkoutFormula(
-        session.targetMinutes, 
-        session.targetCount, 
-        session.circuit, 
-        session.circuitRounds, 
-        session.intensity,
-        session.warmup, 
-        session.warmupSeconds, 
-        session.cooldown, 
-        session.cooldownSeconds
-      );
+  // Sync circuit UI helper
+  const syncCircuitUI = () => {
+    const work = estimateSingleMoveWorkSec();
+    const over = work > thresholdSec;
+    const cToggle = document.getElementById('circuitToggle');
+    if(cToggle) cToggle.checked = session.circuit;
+    const rWrap = document.getElementById('circuitRoundsChips');
+    if(rWrap){
+      rWrap.style.display = session.circuit ? 'flex' : 'none';
+      rWrap.querySelectorAll('.round-chip').forEach(c => {
+        c.classList.toggle('active', parseInt(c.dataset.crounds, 10) === session.circuitRounds);
+      });
+    }
+    const badge = document.getElementById('autoCircuitBadge');
+    if(badge) badge.style.display = (autoCircuitTriggered && session.circuit) ? 'inline-block' : 'none';
+    const overrideBtn = document.getElementById('resetAutoCircuitBtn');
+    if(overrideBtn) overrideBtn.style.display = (circuitManualOverride && over && !session.circuit) ? 'inline-block' : 'none';
+  };
+
+  // Auto-trigger Circuit Mode (to 2 rounds) if single-move work exceeds 1:30 threshold
+  let autoCircuitToastTimer = null;
+  const maybeAutoCircuit = () => {
+    const work = estimateSingleMoveWorkSec();
+
+    if(work <= thresholdSec){
+      // Below threshold: clear manual override so auto-circuit works next time user goes above 1:30
+      circuitManualOverride = false;
+      if(autoCircuitTriggered && session.circuit){
+        session.circuit = false;
+        autoCircuitTriggered = false;
+      }
+      syncCircuitUI();
+      return;
+    }
+
+    if(!circuitManualOverride && !session.circuit && work > thresholdSec){
+      session.circuit = true;
+      session.circuitRounds = 2;
+      autoCircuitTriggered = true;
+      syncCircuitUI();
+
+      clearTimeout(autoCircuitToastTimer);
+      autoCircuitToastTimer = setTimeout(() => {
+        showToast(`Auto-Circuit ON (2 rounds — >${fmtClock(thresholdSec)}/move)`);
+      }, 220);
+    } else {
+      syncCircuitUI();
     }
   };
 
-  // Slider 1: Time handlers
+  // Summary Bar live updater
+  const updateSummaryBar = () => {
+    const sumTime = document.getElementById('sumTime');
+    const sumMoves = document.getElementById('sumMoves');
+    const sumIntensity = document.getElementById('sumIntensity');
+    if(sumTime) sumTime.textContent = `${session.targetMinutes} MIN`;
+    if(sumMoves) sumMoves.textContent = session.circuit ? `${session.circuitRounds} ${session.circuitRounds===1?'ROUND':'ROUNDS'}` : `${session.targetCount} MOVES`;
+    if(sumIntensity) sumIntensity.textContent = session.intensity.toUpperCase();
+  };
+
+  // 1. Equipment Selection
+  root.querySelectorAll('#gearGrid .equipment-tile').forEach(tile => {
+    tile.addEventListener('click', async () => {
+      const eq = tile.dataset.geq;
+      const idx = userEquipment.indexOf(eq);
+      if(idx > -1) userEquipment.splice(idx, 1);
+      else userEquipment.push(eq);
+      tile.classList.toggle('active');
+      await saveUserEquipment();
+    });
+  });
+
+  // 2. Focus Area Selection
+  root.querySelectorAll('#focusGrid .focus-card').forEach(card => {
+    card.addEventListener('click', () => {
+      const cat = card.dataset.cat;
+      const idx = session.categories.indexOf(cat);
+      if(idx > -1){
+        session.categories.splice(idx, 1);
+      } else {
+        session.categories.push(cat);
+      }
+      card.classList.toggle('active');
+    });
+  });
+
+  // 3. Time Slider & Steppers
+  const onTimeChange = (isSliderInput = false) => {
+    const wasCircuit = session.circuit;
+    maybeAutoCircuit();
+    updateSummaryBar();
+    if(session.items.length > 0){
+      if(wasCircuit !== session.circuit && !isSliderInput) generateSession();
+      else rescaleIfNeeded();
+    }
+  };
   const timeSlider = document.getElementById('timeSlider');
   if(timeSlider){
     timeSlider.addEventListener('input', (e) => {
-      session.targetMinutes = parseInt(e.target.value);
+      session.targetMinutes = parseInt(e.target.value, 10);
       const valDisp = document.getElementById('timeValDisplay');
       if(valDisp) valDisp.textContent = session.targetMinutes;
-      updateCalcPill();
-      rescaleIfNeeded();
+      onTimeChange(true);
     });
-    timeSlider.addEventListener('change', renderToday);
+    timeSlider.addEventListener('change', () => {
+      if(session.items.length > 0 && autoCircuitTriggered) generateSession();
+    });
   }
   const timeDecBtn = document.getElementById('timeDecBtn');
   if(timeDecBtn){
     timeDecBtn.addEventListener('click', () => {
-      session.targetMinutes = Math.max(5, session.targetMinutes - 1);
-      renderToday();
+      session.targetMinutes = Math.max(minMins, session.targetMinutes - 1);
+      const s = document.getElementById('timeSlider');
+      if(s) s.value = session.targetMinutes;
+      const valDisp = document.getElementById('timeValDisplay');
+      if(valDisp) valDisp.textContent = session.targetMinutes;
+      onTimeChange(false);
     });
   }
   const timeIncBtn = document.getElementById('timeIncBtn');
   if(timeIncBtn){
     timeIncBtn.addEventListener('click', () => {
-      session.targetMinutes = Math.min(60, session.targetMinutes + 1);
-      renderToday();
+      session.targetMinutes = Math.min(maxMins, session.targetMinutes + 1);
+      const s = document.getElementById('timeSlider');
+      if(s) s.value = session.targetMinutes;
+      const valDisp = document.getElementById('timeValDisplay');
+      if(valDisp) valDisp.textContent = session.targetMinutes;
+      onTimeChange(false);
     });
   }
 
-  // Slider 2: Exercises handlers
+  // 4. Exercise Count Slider & Steppers
   const countSlider = document.getElementById('countSlider');
   if(countSlider){
     countSlider.addEventListener('input', (e) => {
-      session.targetCount = parseInt(e.target.value);
+      session.targetCount = parseInt(e.target.value, 10);
       const valDisp = document.getElementById('countValDisplay');
       if(valDisp) valDisp.textContent = session.targetCount;
-      updateCalcPill();
+      maybeAutoCircuit();
+      updateSummaryBar();
     });
     countSlider.addEventListener('change', () => {
       if(session.items.length > 0) generateSession();
-      else renderToday();
     });
   }
   const countDecBtn = document.getElementById('countDecBtn');
   if(countDecBtn){
     countDecBtn.addEventListener('click', () => {
-      session.targetCount = Math.max(2, session.targetCount - 1);
+      session.targetCount = Math.max(minEx, session.targetCount - 1);
+      const s = document.getElementById('countSlider');
+      if(s) s.value = session.targetCount;
+      const valDisp = document.getElementById('countValDisplay');
+      if(valDisp) valDisp.textContent = session.targetCount;
+      maybeAutoCircuit();
+      updateSummaryBar();
       if(session.items.length > 0) generateSession();
-      else renderToday();
     });
   }
   const countIncBtn = document.getElementById('countIncBtn');
   if(countIncBtn){
     countIncBtn.addEventListener('click', () => {
-      session.targetCount = Math.min(15, session.targetCount + 1);
+      session.targetCount = Math.min(maxEx, session.targetCount + 1);
+      const s = document.getElementById('countSlider');
+      if(s) s.value = session.targetCount;
+      const valDisp = document.getElementById('countValDisplay');
+      if(valDisp) valDisp.textContent = session.targetCount;
+      maybeAutoCircuit();
+      updateSummaryBar();
       if(session.items.length > 0) generateSession();
-      else renderToday();
     });
   }
 
-  // Intensity selection buttons
-  root.querySelectorAll('.intensity-btn').forEach(btn => {
+  // 5. Workout Intensity (3 Clean Stop Buttons)
+  root.querySelectorAll('.intensity-stop-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       session.intensity = btn.dataset.intensity;
-      updateCalcPill();
-      if(session.items.length > 0) rescaleIfNeeded();
-      renderToday();
+      const label = document.getElementById('intensityLabel');
+      if(label) label.textContent = session.intensity.toUpperCase();
+      root.querySelectorAll('.intensity-stop-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.intensity === session.intensity);
+      });
+      const wasCircuit = session.circuit;
+      maybeAutoCircuit();
+      updateSummaryBar();
+      if(session.items.length > 0){
+        if(wasCircuit !== session.circuit) generateSession();
+        else rescaleIfNeeded();
+      }
     });
   });
 
-  // Circuit Mode Toggle & Rounds
+  // 6. Circuit Mode & Rounds (1-3) + Override
   const circuitToggle = document.getElementById('circuitToggle');
   if(circuitToggle){
     circuitToggle.addEventListener('change', (e) => {
       session.circuit = e.target.checked;
-      const roundsWrap = document.getElementById('circuitRoundsChips');
-      if(roundsWrap) roundsWrap.style.display = session.circuit ? 'flex' : 'none';
-      updateCalcPill();
+      circuitManualOverride = !e.target.checked;
+      autoCircuitTriggered = false;
+      syncCircuitUI();
+      updateSummaryBar();
       if(session.items.length > 0) generateSession();
-      else renderToday();
     });
   }
-  root.querySelectorAll('#circuitRoundsChips .chip').forEach(chip => {
-    chip.addEventListener('click', () => {
-      session.circuitRounds = parseInt(chip.dataset.crounds);
-      updateCalcPill();
+  const resetAutoCircuitBtn = document.getElementById('resetAutoCircuitBtn');
+  if(resetAutoCircuitBtn){
+    resetAutoCircuitBtn.addEventListener('click', () => {
+      circuitManualOverride = false;
+      maybeAutoCircuit();
+      updateSummaryBar();
       if(session.items.length > 0) generateSession();
-      else renderToday();
     });
-  });
-
-  // Focus filters
-  root.querySelectorAll('#focusChips .chip').forEach(chip => {
+  }
+  root.querySelectorAll('#circuitRoundsChips .round-chip').forEach(chip => {
     chip.addEventListener('click', () => {
-      const cat = chip.dataset.cat;
-      const idx = session.categories.indexOf(cat);
-      if(idx > -1) session.categories.splice(idx,1); 
-      else session.categories.push(cat);
-      renderToday();
+      session.circuitRounds = parseInt(chip.dataset.crounds, 10);
+      autoCircuitTriggered = false;
+      syncCircuitUI();
+      updateSummaryBar();
+      if(session.items.length > 0) generateSession();
     });
   });
 
-  // Warm-Up / Warm-Down controls
+  // Discreet Warm-Up / Cool-Down
   const warmupToggle = document.getElementById('warmupToggle');
-  if(warmupToggle) warmupToggle.addEventListener('change', (e) => {
-    session.warmup = e.target.checked;
-    updateCalcPill();
-    if(session.items.length > 0) generateSession();
-  });
-  root.querySelectorAll('#warmupTimeChips .chip').forEach(chip => {
-    chip.addEventListener('click', () => {
-      session.warmupSeconds = parseInt(chip.dataset.wtime);
-      updateCalcPill();
+  if(warmupToggle){
+    warmupToggle.addEventListener('change', (e) => {
+      session.warmup = e.target.checked;
+      maybeAutoCircuit();
       if(session.items.length > 0) generateSession();
-      else renderToday();
     });
-  });
-
+  }
   const cooldownToggle = document.getElementById('cooldownToggle');
-  if(cooldownToggle) cooldownToggle.addEventListener('change', (e) => {
-    session.cooldown = e.target.checked;
-    updateCalcPill();
-    if(session.items.length > 0) generateSession();
-  });
-  root.querySelectorAll('#cooldownTimeChips .chip').forEach(chip => {
-    chip.addEventListener('click', () => {
-      session.cooldownSeconds = parseInt(chip.dataset.cdtime);
-      updateCalcPill();
+  if(cooldownToggle){
+    cooldownToggle.addEventListener('change', (e) => {
+      session.cooldown = e.target.checked;
+      maybeAutoCircuit();
       if(session.items.length > 0) generateSession();
-      else renderToday();
     });
-  });
+  }
 
-  // Equipment selection
-  root.querySelectorAll('#gearGrid .chip').forEach(chip => {
-    chip.addEventListener('click', async () => {
-      const eq = chip.dataset.geq;
-      const idx = userEquipment.indexOf(eq);
-      if(idx > -1) userEquipment.splice(idx, 1); 
-      else userEquipment.push(eq);
-      chip.classList.toggle('on');
-      await saveUserEquipment();
-    });
-  });
+  // Generate Button & Builder link
+  const genBtn = document.getElementById('genBtn');
+  if(genBtn) genBtn.addEventListener('click', generateSession);
+  const openBLink = document.getElementById('openBuilderLink');
+  if(openBLink) openBLink.addEventListener('click', openBuilder);
 
-  // Action buttons
-  document.getElementById('genBtn').addEventListener('click', generateSession);
+  // Bottom action buttons
   const finishBtn = document.getElementById('finishBtn');
   if(finishBtn) finishBtn.addEventListener('click', finishSession);
   const saveProfileBtn = document.getElementById('saveProfileBtn');
@@ -1037,20 +1172,73 @@ function renderToday(){
   const startWorkoutBtn = document.getElementById('startWorkoutBtn');
   if(startWorkoutBtn) startWorkoutBtn.addEventListener('click', startWorkout);
 
-  root.querySelectorAll('[data-toggle]').forEach(el => el.addEventListener('click', () => toggleDone(parseInt(el.dataset.toggle))));
-  root.querySelectorAll('[data-swap]').forEach(el => el.addEventListener('click', () => swapExercise(parseInt(el.dataset.swap))));
-  root.querySelectorAll('[data-remove]').forEach(el => el.addEventListener('click', () => removeSessionItem(parseInt(el.dataset.remove))));
+  // List row item interactions (check & swap)
+  root.querySelectorAll('[data-toggle]').forEach(el => {
+    el.addEventListener('click', () => toggleDone(parseInt(el.dataset.toggle, 10)));
+  });
+  root.querySelectorAll('[data-swap]').forEach(el => {
+    el.addEventListener('click', () => swapExercise(parseInt(el.dataset.swap, 10)));
+  });
 }
 
 /* ---------------- Render: Library ---------------- */
+function renderLibraryCardsHTML(items){
+  if(items.length === 0){
+    return `<div class="empty"><div class="glyph">&#9776;</div><p>No exercises match your search or filter.</p></div>`;
+  }
+  const renderCard = (e) => {
+    const bInfo = BACK_CLASSES[e.backClass || 'spine-friendly'];
+    return `
+      <div class="ex-card">
+        <div class="ex-illustration">${buildFigureSVG(patternForExercise(e), 'small mini')}</div>
+        <div class="ex-body">
+          <div class="ex-name">${escapeHtml(e.name)}</div>
+          <div class="ex-meta">
+            <span class="tag cat-tag">${CAT_LABEL[e.category]||'Exercise'}</span>
+            ${bInfo ? `<span class="tag back-pill" style="color:${bInfo.color}; border-color:${bInfo.color};">${bInfo.label}</span>` : ''}
+            ${(e.equipment||[]).map(eq=>`<span class="tag gear">${escapeHtml(eq)}</span>`).join('')}
+          </div>
+        </div>
+        <div class="ex-actions">
+          <button type="button" class="icon-btn icon-btn-add" data-add="${e.id}" title="Add to today">+</button>
+          <button type="button" class="icon-btn" data-edit="${e.id}" title="Edit">&#9998;</button>
+          <button type="button" class="icon-btn icon-btn-del" data-del="${e.id}" title="Delete">&#10005;</button>
+        </div>
+      </div>
+    `;
+  };
+
+  if(libraryCatFilter !== 'all' || librarySearch.trim() !== ''){
+    return items.map(renderCard).join('');
+  }
+  return CATEGORIES.map(cat => {
+    const catItems = items.filter(e => e.category === cat);
+    if(catItems.length === 0) return '';
+    return `<div class="cat-group-title">${CAT_LABEL[cat]} <span class="cat-group-count">${catItems.length}</span></div>` + catItems.map(renderCard).join('');
+  }).join('');
+}
+
+function getFilteredLibraryExercises(){
+  const q = librarySearch.trim().toLowerCase();
+  return exercises.filter(e => {
+    const catOk = libraryCatFilter === 'all' || e.category === libraryCatFilter;
+    const searchOk = !q ||
+      e.name.toLowerCase().includes(q) ||
+      (e.equipment || []).some(eq => eq.toLowerCase().includes(q)) ||
+      (e.backMod || '').toLowerCase().includes(q);
+    return catOk && searchOk;
+  });
+}
+
 function renderLibrary(){
   const root = document.getElementById('view-library');
   const editing = editingExerciseId ? exercises.find(e=>e.id===editingExerciseId) : null;
+  const showForm = !!(libraryFormOpen || editing);
 
   root.innerHTML = `
     <div class="dir-selector">
-      <div class="dir-tab ${libraryTab==='all'?'active':''}" data-dtab="all">All Exercises</div>
-      <div class="dir-tab ${libraryTab==='back'?'active':''}" data-dtab="back">Back &amp; Spine Directory</div>
+      <button type="button" class="dir-tab ${libraryTab==='all'?'active':''}" data-dtab="all">All Exercises</button>
+      <button type="button" class="dir-tab ${libraryTab==='back'?'active':''}" data-dtab="back">Back &amp; Spine</button>
     </div>
 
     ${libraryTab==='back' ? `
@@ -1059,44 +1247,51 @@ function renderLibrary(){
         <div class="panel-sub">Targeted directory detailing spine-safe alternatives, core stabilization, and modification cues for lower back protection.</div>
         
         <div class="chip-grid" id="backFilterChips" style="margin-top:12px;">
-          <div class="chip ${backFilter==='all'?'on':''}" data-bfilter="all">All Movements</div>
-          <div class="chip ${backFilter==='spine-friendly'?'on':''}" data-bfilter="spine-friendly" style="border-color:#6fcf7c; color:#6fcf7c;">Spine Friendly</div>
-          <div class="chip ${backFilter==='stabilizer'?'on':''}" data-bfilter="stabilizer" style="border-color:#2fd8ff; color:#2fd8ff;">Core Stabilizer</div>
-          <div class="chip ${backFilter==='decompression'?'on':''}" data-bfilter="decompression" style="border-color:#9fe0ff; color:#9fe0ff;">Decompression</div>
-          <div class="chip ${backFilter==='requires-mod'?'on':''}" data-bfilter="requires-mod" style="border-color:#e5a13d; color:#e5a13d;">Needs Mod</div>
+          <button type="button" class="chip ${backFilter==='all'?'on':''}" data-bfilter="all">All Movements</button>
+          <button type="button" class="chip ${backFilter==='spine-friendly'?'on':''}" data-bfilter="spine-friendly" data-bcolor="green">Spine Friendly</button>
+          <button type="button" class="chip ${backFilter==='stabilizer'?'on':''}" data-bfilter="stabilizer" data-bcolor="blue">Core Stabilizer</button>
+          <button type="button" class="chip ${backFilter==='decompression'?'on':''}" data-bfilter="decompression" data-bcolor="sky">Decompression</button>
+          <button type="button" class="chip ${backFilter==='requires-mod'?'on':''}" data-bfilter="requires-mod" data-bcolor="amber">Needs Mod</button>
         </div>
       </div>
       <div id="backList"></div>
     ` : `
-      <div class="panel">
-        <div class="eyebrow">${editing ? 'Edit exercise' : 'Add exercise'}</div>
-        <div class="field">
-          <label>Name</label>
-          <input type="text" id="f-name" placeholder="e.g. Kettlebell Swings" value="${editing?escapeAttr(editing.name):''}">
-        </div>
-        <div class="field-row">
+      <div class="lib-toolbar">
+        <div class="lib-count-meta">${exercises.length} MOVEMENTS IN LIBRARY</div>
+        <button type="button" class="btn-lib-new ${showForm ? 'open' : ''}" id="toggleLibFormBtn">
+          ${showForm ? '✕ Close Form' : '+ New Exercise'}
+        </button>
+      </div>
+
+      ${showForm ? `
+        <div class="panel lib-form-panel">
+          <div class="eyebrow">${editing ? 'Edit Exercise' : 'Add New Exercise'}</div>
+          <div class="field" style="margin-top:12px;">
+            <label>Name</label>
+            <input type="text" id="f-name" placeholder="e.g. Kettlebell Swings" value="${editing?escapeAttr(editing.name):''}">
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>Category</label>
+              <select id="f-cat">
+                ${CATEGORIES.map(c=>`<option value="${c}" ${editing&&editing.category===c?'selected':''}>${CAT_LABEL[c]}</option>`).join('')}
+              </select>
+            </div>
+            <div class="field">
+              <label>Duration (min)</label>
+              <input type="number" id="f-dur" min="1" max="45" value="${editing?editing.duration:5}">
+            </div>
+          </div>
           <div class="field">
-            <label>Category</label>
-            <select id="f-cat">
-              ${CATEGORIES.map(c=>`<option value="${c}" ${editing&&editing.category===c?'selected':''}>${CAT_LABEL[c]}</option>`).join('')}
+            <label>Sets / reps (optional)</label>
+            <input type="text" id="f-sr" placeholder="e.g. 3 x 12" value="${editing?escapeAttr(editing.setsReps||''):''}">
+          </div>
+          <div class="field">
+            <label>Movement style (for animation)</label>
+            <select id="f-pattern">
+              ${PATTERN_OPTIONS.map(p=>`<option value="${p.key}" ${editing?(editing.pattern===p.key?'selected':''):(p.key===PATTERN_FALLBACK_BY_CATEGORY[editing?editing.category:'strength']?'selected':'')}>${p.label}</option>`).join('')}
             </select>
           </div>
-          <div class="field">
-            <label>Duration (min)</label>
-            <input type="number" id="f-dur" min="1" max="60" value="${editing?editing.duration:5}">
-          </div>
-        </div>
-        <div class="field">
-          <label>Sets / reps (optional)</label>
-          <input type="text" id="f-sr" placeholder="e.g. 3 x 12" value="${editing?escapeAttr(editing.setsReps||''):''}">
-        </div>
-        <div class="field">
-          <label>Movement style (for the animation)</label>
-          <select id="f-pattern">
-            ${PATTERN_OPTIONS.map(p=>`<option value="${p.key}" ${editing?(editing.pattern===p.key?'selected':''):(p.key===PATTERN_FALLBACK_BY_CATEGORY[editing?editing.category:'strength']?'selected':'')}>${p.label}</option>`).join('')}
-          </select>
-        </div>
-        <div class="field-row">
           <div class="field">
             <label>Back Classification</label>
             <select id="f-backClass">
@@ -1106,20 +1301,32 @@ function renderLibrary(){
               <option value="requires-mod" ${editing&&editing.backClass==='requires-mod'?'selected':''}>Caution / Requires Mod</option>
             </select>
           </div>
-        </div>
-        <div class="field">
-          <label>Back Modification &amp; Safety Cue</label>
-          <input type="text" id="f-backMod" placeholder="e.g. Keep spine neutral, avoid rounding lower back" value="${editing?escapeAttr(editing.backMod||''):''}">
-        </div>
-        <div class="field">
-          <label>Equipment needed (tap all that apply)</label>
-          <div class="chip-grid" id="f-equip-grid">
-            ${EQUIPMENT_OPTIONS.map(eq=>`<div class="chip teal ${exerciseFormEquipment.includes(eq)?'on':''}" data-eq="${escapeAttr(eq)}">${eq}</div>`).join('')}
+          <div class="field">
+            <label>Back Modification &amp; Safety Cue</label>
+            <input type="text" id="f-backMod" placeholder="e.g. Keep spine neutral, avoid rounding lower back" value="${editing?escapeAttr(editing.backMod||''):''}">
           </div>
+          <div class="field">
+            <label>Equipment needed (tap all that apply)</label>
+            <div class="chip-grid" id="f-equip-grid">
+              ${EQUIPMENT_OPTIONS.map(eq=>`<button type="button" class="chip teal ${exerciseFormEquipment.includes(eq)?'on':''}" data-eq="${escapeAttr(eq)}">${eq}</button>`).join('')}
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary" id="saveExBtn" style="margin-top:8px;">${editing?'Update Exercise':'Add to Library'}</button>
+          <button type="button" class="btn btn-ghost" id="cancelEditBtn" style="margin-top:8px;">Cancel</button>
         </div>
-        <button class="btn btn-primary" id="saveExBtn" style="margin-top:6px;">${editing?'Update exercise':'Add to library'}</button>
-        ${editing?'<button class="btn btn-ghost" id="cancelEditBtn">Cancel</button>':''}
+      ` : ''}
+
+      <div class="lib-search-wrap">
+        <input type="search" id="libSearchInput" class="builder-search-input" placeholder="Search exercises or equipment..." value="${escapeAttr(librarySearch)}">
       </div>
+
+      <div class="builder-filter-chips" id="libCatChips">
+        ${['all', ...CATEGORIES].map(c => {
+          const cnt = c === 'all' ? exercises.length : exercises.filter(e => e.category === c).length;
+          return `<button type="button" class="builder-filter-chip ${libraryCatFilter===c?'active':''}" data-lcat="${c}">${c==='all'?'All':CAT_LABEL[c]} (${cnt})</button>`;
+        }).join('')}
+      </div>
+
       <div id="libList"></div>
     `}
   `;
@@ -1155,31 +1362,28 @@ function renderLibrary(){
         const groupExercises = filtered.filter(e => (e.backClass || 'spine-friendly') === clsKey);
         if(groupExercises.length === 0) return '';
         return `
-          <div style="margin:20px 0 10px;">
-            <div style="display:flex; align-items:center; gap:8px;">
-              <span class="tag back-badge" style="border:1px solid ${bInfo.color}; color:${bInfo.color}; font-size:11px; padding:3px 8px;">
-                ${bInfo.label}
-              </span>
-            </div>
+          <div class="back-group-header">
+            <span class="tag back-badge" style="border-color:${bInfo.color}; color:${bInfo.color};">
+              ${bInfo.label}
+            </span>
             <div class="panel-sub" style="margin-top:4px;">${bInfo.desc}</div>
           </div>
           ${groupExercises.map(e => `
-            <div class="ex-card" style="align-items:flex-start; margin-bottom:12px;">
-              <div class="ex-illustration" style="margin-top:8px;">${buildFigureSVG(patternForExercise(e), 'small mini')}</div>
+            <div class="ex-card back-ex-card">
+              <div class="ex-illustration">${buildFigureSVG(patternForExercise(e), 'small mini')}</div>
               <div class="ex-body">
-                <div class="ex-name" style="font-size:16px;">${escapeHtml(e.name)}</div>
+                <div class="ex-name">${escapeHtml(e.name)}</div>
                 <div class="ex-meta">
-                  <span class="tag">${CAT_LABEL[e.category]||'Exercise'}</span>
-                  <span>${e.duration} min</span>
+                  <span class="tag cat-tag">${CAT_LABEL[e.category]||'Exercise'}</span>
                   ${(e.equipment||[]).map(eq=>`<span class="tag gear">${escapeHtml(eq)}</span>`).join('')}
                 </div>
                 <div class="back-mod-box">
-                  <strong>Spine Cue / Modification:</strong>
+                  <strong>Spine Cue:</strong>
                   ${escapeHtml(e.backMod || 'Maintain neutral spine alignment throughout the set.')}
                 </div>
               </div>
-              <div class="ex-actions" style="margin-top:6px;">
-                <button class="icon-btn" data-add="${e.id}" title="Add to today">+</button>
+              <div class="ex-actions">
+                <button type="button" class="icon-btn icon-btn-add" data-add="${e.id}" title="Add to today">+</button>
               </div>
             </div>
           `).join('')}
@@ -1192,6 +1396,22 @@ function renderLibrary(){
   }
 
   // All Exercises view handlers
+  const toggleFormBtn = document.getElementById('toggleLibFormBtn');
+  if(toggleFormBtn){
+    toggleFormBtn.addEventListener('click', () => {
+      if(showForm){
+        libraryFormOpen = false;
+        editingExerciseId = null;
+        exerciseFormEquipment = [];
+      } else {
+        libraryFormOpen = true;
+        editingExerciseId = null;
+        exerciseFormEquipment = [];
+      }
+      renderLibrary();
+    });
+  }
+
   root.querySelectorAll('#f-equip-grid .chip').forEach(chip=>{
     chip.addEventListener('click', ()=>{
       const eq = chip.dataset.eq;
@@ -1201,45 +1421,50 @@ function renderLibrary(){
     });
   });
 
-  const listRoot = document.getElementById('libList');
-  if(exercises.length===0){
-    listRoot.innerHTML = `<div class="empty"><div class="glyph">&#9776;</div><p>Your library is empty.<br>Add your first exercise above.</p></div>`;
-  }else{
-    listRoot.innerHTML = CATEGORIES.map(cat=>{
-      const items = exercises.filter(e=>e.category===cat);
-      if(items.length===0) return '';
-      return `<div class="cat-group-title">${CAT_LABEL[cat]}</div>` + items.map(e=>`
-        <div class="ex-card">
-          <div class="ex-illustration">${buildFigureSVG(patternForExercise(e), 'small mini')}</div>
-          <div class="ex-body">
-            <div class="ex-name">${escapeHtml(e.name)}</div>
-            <div class="ex-meta">
-              <span>${e.duration} min</span>
-              ${e.setsReps?`<span>${escapeHtml(e.setsReps)}</span>`:''}
-              ${(e.equipment||[]).map(eq=>`<span class="tag gear">${escapeHtml(eq)}</span>`).join('')}
-            </div>
-          </div>
-          <div class="ex-actions">
-            <button class="icon-btn" data-add="${e.id}" title="Add to today">+</button>
-            <button class="icon-btn" data-edit="${e.id}" title="Edit">&#9998;</button>
-            <button class="icon-btn" data-del="${e.id}" title="Delete">&#10005;</button>
-          </div>
-        </div>
-      `).join('');
-    }).join('');
+  const bindLibListEvents = () => {
+    const listRoot = document.getElementById('libList');
+    if(!listRoot) return;
+    listRoot.querySelectorAll('[data-add]').forEach(el=>el.addEventListener('click', ()=>addToSession(el.dataset.add)));
+    listRoot.querySelectorAll('[data-edit]').forEach(el=>el.addEventListener('click', ()=>{
+      editingExerciseId = el.dataset.edit;
+      libraryFormOpen = true;
+      const ex = exercises.find(e=>e.id===editingExerciseId);
+      exerciseFormEquipment = ex ? [...ex.equipment] : [];
+      renderLibrary();
+      window.scrollTo(0,0);
+    }));
+    listRoot.querySelectorAll('[data-del]').forEach(el=>el.addEventListener('click', ()=>deleteExercise(el.dataset.del)));
+  };
+
+  const refreshLibList = () => {
+    const listRoot = document.getElementById('libList');
+    if(!listRoot) return;
+    listRoot.innerHTML = renderLibraryCardsHTML(getFilteredLibraryExercises());
+    bindLibListEvents();
+  };
+
+  refreshLibList();
+
+  const searchInput = document.getElementById('libSearchInput');
+  if(searchInput){
+    searchInput.addEventListener('input', (e) => {
+      librarySearch = e.target.value;
+      refreshLibList();
+    });
   }
 
-  document.getElementById('saveExBtn').addEventListener('click', saveExerciseForm);
+  root.querySelectorAll('#libCatChips .builder-filter-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      libraryCatFilter = chip.dataset.lcat;
+      root.querySelectorAll('#libCatChips .builder-filter-chip').forEach(c => c.classList.toggle('active', c === chip));
+      refreshLibList();
+    });
+  });
+
+  const saveExBtn = document.getElementById('saveExBtn');
+  if(saveExBtn) saveExBtn.addEventListener('click', saveExerciseForm);
   const cancelBtn = document.getElementById('cancelEditBtn');
-  if(cancelBtn) cancelBtn.addEventListener('click', ()=>{ editingExerciseId=null; exerciseFormEquipment=[]; renderLibrary(); });
-  listRoot.querySelectorAll('[data-add]').forEach(el=>el.addEventListener('click', ()=>addToSession(el.dataset.add)));
-  listRoot.querySelectorAll('[data-edit]').forEach(el=>el.addEventListener('click', ()=>{
-    editingExerciseId = el.dataset.edit;
-    const ex = exercises.find(e=>e.id===editingExerciseId);
-    exerciseFormEquipment = ex ? [...ex.equipment] : [];
-    renderLibrary(); window.scrollTo(0,0);
-  }));
-  listRoot.querySelectorAll('[data-del]').forEach(el=>el.addEventListener('click', ()=>deleteExercise(el.dataset.del)));
+  if(cancelBtn) cancelBtn.addEventListener('click', ()=>{ editingExerciseId=null; libraryFormOpen=false; exerciseFormEquipment=[]; renderLibrary(); });
 }
 
 async function saveExerciseForm(){
@@ -1282,6 +1507,7 @@ async function saveExerciseForm(){
     showToast('Added "'+name+'" to library');
   }
   await saveExercises();
+  libraryFormOpen = false;
   exerciseFormEquipment = [];
   renderLibrary();
 }
@@ -1345,7 +1571,7 @@ function renderProfiles(){
       <div class="field-row">
         <div class="field">
           <label>Target Time (min)</label>
-          <input type="number" id="pf-target" min="5" max="60" value="${profileFormTargetMinutes}">
+          <input type="number" id="pf-target" min="5" max="45" value="${profileFormTargetMinutes}">
         </div>
         <div class="field">
           <label>Exercises</label>
@@ -1365,6 +1591,9 @@ function renderProfiles(){
           <input type="checkbox" id="pf-circuit" ${profileFormCircuit?'checked':''}>
           <span>Circuit Mode</span>
         </label>
+        <div class="circuit-rounds-selector" id="pf-rounds-wrap" style="${profileFormCircuit?'':'display:none;'} margin-top:10px; padding-top:10px;">
+          ${[1, 2, 3].map(r => `<button type="button" class="round-chip ${profileFormCircuitRounds===r?'active':''}" data-pfrounds="${r}">${r} ${r===1?'Round':'Rounds'}</button>`).join('')}
+        </div>
       </div>
 
       <div class="field" id="pf-fixed-wrap" style="display:${fixedDisplay}; margin-top:14px;">
@@ -1406,11 +1635,21 @@ function renderProfiles(){
 
     document.getElementById('pf-name').addEventListener('input', (e)=>{ profileFormName = e.target.value; });
     const pfTarget = document.getElementById('pf-target');
-    if(pfTarget) pfTarget.addEventListener('input', (e)=>{ profileFormTargetMinutes = parseInt(e.target.value)||20; });
+    if(pfTarget) pfTarget.addEventListener('input', (e)=>{ profileFormTargetMinutes = Math.min(MAX_WORKOUT_MINUTES, Math.max(MIN_WORKOUT_MINUTES, parseInt(e.target.value)||20)); });
     const pfCount = document.getElementById('pf-count');
     if(pfCount) pfCount.addEventListener('input', (e)=>{ profileFormCount = parseInt(e.target.value)||6; });
     const pfCircuit = document.getElementById('pf-circuit');
-    if(pfCircuit) pfCircuit.addEventListener('change', (e)=>{ profileFormCircuit = e.target.checked; });
+    if(pfCircuit) pfCircuit.addEventListener('change', (e)=>{
+      profileFormCircuit = e.target.checked;
+      const rw = document.getElementById('pf-rounds-wrap');
+      if(rw) rw.style.display = profileFormCircuit ? 'flex' : 'none';
+    });
+    root.querySelectorAll('#pf-rounds-wrap .round-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        profileFormCircuitRounds = parseInt(chip.dataset.pfrounds, 10);
+        root.querySelectorAll('#pf-rounds-wrap .round-chip').forEach(c => c.classList.toggle('active', c === chip));
+      });
+    });
 
     root.querySelectorAll('#pf-intensity-grid .chip').forEach(chip => {
       chip.addEventListener('click', () => {
@@ -1501,8 +1740,8 @@ async function deleteHistoryEntry(id){
 
 /* ---------------- Workout Player (Timer + Voice + Drinks Break + Circuit) ---------------- */
 const PREP_SECONDS = 3;
-let player = { active:false, index:0, phase:'idle', remaining:0, paused:false, timerId:null };
-let lastIllustrationIndex = -1;
+let player = { active:false, index:0, phase:'idle', remaining:0, paused:false, timerId:null, selectedStretchKey:'hamstring' };
+let lastIllustrationKey = '';
 
 function fmtClock(totalSeconds){
   const m = Math.floor(totalSeconds/60), s = totalSeconds%60;
@@ -1513,7 +1752,8 @@ function startWorkout(){
   if(session.items.length===0){ showToast('Generate a session first'); return; }
   session.items.forEach(e=> e.done=false);
   player.active = true; player.index = 0; player.paused = false;
-  lastIllustrationIndex = -1;
+  player.selectedStretchKey = COOLDOWN_STRETCHES[0].key;
+  lastIllustrationKey = '';
   requestScreenWakeLock();
   playBeep(880, 0.15);
   document.getElementById('playerOverlay').classList.add('show');
@@ -1525,7 +1765,12 @@ function closePlayerOverlay(){
   try{ window.speechSynthesis.cancel(); }catch(e){}
   releaseScreenWakeLock();
   player.active = false;
-  document.getElementById('playerOverlay').classList.remove('show');
+  const overlay = document.getElementById('playerOverlay');
+  if(overlay){
+    overlay.classList.remove('show', 'is-rest', 'is-drinks');
+  }
+  const ill = document.getElementById('pIllustration');
+  if(ill) ill.classList.remove('rest-mode');
   renderToday();
 }
 
@@ -1617,11 +1862,16 @@ function workTick(){
       }
     } else {
       // Standard exercise mid-set cues
-      if(player.remaining === 30 && totalWork >= 45){
+      const halfway = Math.floor(totalWork / 2);
+      if(!ex.isCooldown && totalWork >= 20 && player.remaining === halfway){
+        speak('Halfway through');
+        playBeep(880, 0.14, 'sine');
+        vibrateDevice([90, 50, 90]);
+      }else if(player.remaining === 30 && totalWork >= 45 && halfway !== 30){
         speak('30 seconds left');
         playBeep(880, 0.18);
         vibrateDevice([100, 50, 100]);
-      }else if(player.remaining === 15 && totalWork >= 60){
+      }else if(player.remaining === 15 && totalWork >= 60 && halfway !== 15){
         speak('15 seconds');
         playBeep(880, 0.12);
         vibrateDevice([80]);
@@ -1684,22 +1934,31 @@ function completeWorkout(){
 
 function renderPlayer(){
   const ex = session.items[player.index];
+  const overlay = document.getElementById('playerOverlay');
+  const illustrationEl = document.getElementById('pIllustration');
   const stepLabel = document.getElementById('pStepLabel');
   const phaseLabel = document.getElementById('pPhaseLabel');
   const nameLabel = document.getElementById('pNameLabel');
   const timerLabel = document.getElementById('pTimerLabel');
+  const timerCapsule = document.getElementById('pTimerCapsule');
   const srLabel = document.getElementById('pSetsRepsLabel');
   const nextLabel = document.getElementById('pNextLabel');
+  const stretchHost = document.getElementById('pStretchHost');
   const bottom = document.getElementById('pBottomControls');
 
   if(player.phase === 'done'){
     const completed = session.items.filter(e=>e.done).length;
+    if(overlay) overlay.classList.remove('is-rest', 'is-drinks');
+    if(illustrationEl) illustrationEl.classList.remove('rest-mode');
     stepLabel.textContent = 'WORKOUT COMPLETE';
     phaseLabel.textContent = '';
     phaseLabel.className = 'player-phase done';
     nameLabel.textContent = '';
-    document.getElementById('pIllustration').innerHTML = '';
+    illustrationEl.innerHTML = '';
+    if(stretchHost) stretchHost.innerHTML = '';
+    if(timerCapsule) timerCapsule.classList.remove('rest-mode');
     timerLabel.textContent = '';
+    srLabel.className = 'player-setsreps';
     srLabel.textContent = '';
     nextLabel.textContent = '';
     bottom.innerHTML = `
@@ -1707,12 +1966,25 @@ function renderPlayer(){
         <div class="big">${completed} / ${session.items.length}</div>
         <div class="lbl">EXERCISES COMPLETED</div>
       </div>
-      <button class="btn btn-primary" id="pFinishBtn">Finish &amp; log session</button>
-      <button class="btn btn-ghost" id="pCloseBtn">Close</button>
+      <button class="btn btn-start-pill" id="pFinishBtn">Finish &amp; Log Session</button>
+      <button class="btn btn-ghost" id="pCloseBtn" style="margin-top:10px;">Close</button>
     `;
     document.getElementById('pFinishBtn').addEventListener('click', finishAndClosePlayer);
     document.getElementById('pCloseBtn').addEventListener('click', closePlayerOverlay);
     return;
+  }
+
+  const isPrepRest = player.phase === 'prep';
+  const isRestStyle = isPrepRest || !!ex.isDrinksBreak;
+  if(overlay){
+    overlay.classList.toggle('is-rest', isPrepRest);
+    overlay.classList.toggle('is-drinks', !!ex.isDrinksBreak);
+  }
+  if(illustrationEl){
+    illustrationEl.classList.toggle('rest-mode', isPrepRest);
+  }
+  if(timerCapsule){
+    timerCapsule.classList.toggle('rest-mode', isRestStyle);
   }
 
   if(ex.isDrinksBreak){
@@ -1720,38 +1992,103 @@ function renderPlayer(){
     phaseLabel.className = 'player-phase break';
     phaseLabel.textContent = 'Hydrate & Recover';
     nameLabel.textContent = 'Drinks Break';
+    srLabel.className = 'player-setsreps rest-cue';
     srLabel.textContent = `Take a sip of water · Next: Round ${ex.nextRound}`;
-    document.getElementById('pIllustration').innerHTML = `
-      <div style="font-size:72px; line-height:1; display:flex; align-items:center; justify-content:center; height:100%; filter:drop-shadow(0 0 16px rgba(47,216,255,0.4));">💧</div>
+    illustrationEl.innerHTML = `
+      <div style="font-size:88px; line-height:1; display:flex; align-items:center; justify-content:center; height:100%; filter:drop-shadow(0 0 18px rgba(14,165,233,0.35));">💧</div>
     `;
-    lastIllustrationIndex = -1;
+    if(stretchHost) stretchHost.innerHTML = '';
+    lastIllustrationKey = '';
+  } else if(isPrepRest){
+    // Dedicated REST PERIOD view with calm breathing animation & soft sky-blue palette
+    stepLabel.textContent = ex.isCircuit
+      ? `ROUND ${ex.round} OF ${ex.totalRounds} · UP NEXT (${(ex.exerciseIndex || 0) + 1}/${ex.exerciseTotal || session.targetCount})`
+      : `UP NEXT · EXERCISE ${player.index + 1} OF ${session.items.length}`;
+    phaseLabel.className = 'player-phase prep';
+    phaseLabel.textContent = player.index === 0 ? 'REST & PREP' : 'REST PERIOD';
+    nameLabel.textContent = ex.name;
+    srLabel.className = 'player-setsreps rest-cue';
+    srLabel.textContent = 'Breathe & recover';
+    if(stretchHost) stretchHost.innerHTML = '';
+
+    const illKey = `${player.index}-prep`;
+    if(illKey !== lastIllustrationKey){
+      illustrationEl.innerHTML = buildRestSVG('small');
+      lastIllustrationKey = illKey;
+    }
+  } else if(ex.isCooldown){
+    // Interactive 6-box Warm-Down Stretch Prompt Grid (non-prescriptive)
+    const activeStretch = COOLDOWN_STRETCHES.find(s => s.key === player.selectedStretchKey) || COOLDOWN_STRETCHES[0];
+    stepLabel.textContent = `WARM-DOWN · FREE STRETCH`;
+    phaseLabel.className = 'player-phase cooldown';
+    phaseLabel.textContent = 'Stretch & Recover';
+    nameLabel.textContent = activeStretch.name;
+    srLabel.className = 'player-setsreps';
+    srLabel.textContent = activeStretch.cue;
+
+    const illKey = `${player.index}-cooldown-${activeStretch.key}`;
+    if(illKey !== lastIllustrationKey){
+      illustrationEl.innerHTML = buildFigureSVG(activeStretch.pattern, 'small');
+      lastIllustrationKey = illKey;
+    }
+
+    if(stretchHost){
+      stretchHost.innerHTML = `
+        <div class="stretch-prompt-wrap">
+          <div class="stretch-prompt-hint">Tap any stretch prompt to focus (no fixed order)</div>
+          <div class="stretch-prompt-grid">
+            ${COOLDOWN_STRETCHES.map(s => `
+              <button type="button" class="stretch-prompt-tile ${s.key === activeStretch.key ? 'active' : ''}" data-stretch-key="${s.key}">
+                ${buildFigureSVG(s.pattern, 'mini')}
+                <span class="stretch-prompt-name">${escapeHtml(s.name)}</span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+      stretchHost.querySelectorAll('[data-stretch-key]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          player.selectedStretchKey = btn.dataset.stretchKey;
+          renderPlayer();
+        });
+      });
+    }
   } else if(ex.isCircuit){
     stepLabel.textContent = `ROUND ${ex.round} OF ${ex.totalRounds} · MOVE ${(ex.exerciseIndex || 0) + 1} OF ${ex.exerciseTotal || session.targetCount}`;
+    srLabel.className = 'player-setsreps';
     srLabel.textContent = `Round ${ex.round} of ${ex.totalRounds}`;
     phaseLabel.className = 'player-phase ' + player.phase;
-    phaseLabel.textContent = player.phase==='prep' ? 'Get ready' : 'Work';
+    phaseLabel.textContent = 'Work';
     nameLabel.textContent = ex.name;
+    if(stretchHost) stretchHost.innerHTML = '';
 
-    if(player.index !== lastIllustrationIndex){
-      document.getElementById('pIllustration').innerHTML = buildFigureSVG(patternForExercise(ex), 'small');
-      lastIllustrationIndex = player.index;
+    const illKey = `${player.index}-work`;
+    if(illKey !== lastIllustrationKey){
+      illustrationEl.innerHTML = buildFigureSVG(patternForExercise(ex), 'small');
+      lastIllustrationKey = illKey;
     }
   } else {
     stepLabel.textContent = `EXERCISE ${player.index+1} OF ${session.items.length}`;
+    srLabel.className = 'player-setsreps';
     srLabel.textContent = ex.setsReps || '';
     phaseLabel.className = 'player-phase ' + player.phase;
-    phaseLabel.textContent = player.phase==='prep' ? 'Get ready' : 'Work';
+    phaseLabel.textContent = 'Work';
     nameLabel.textContent = ex.name;
+    if(stretchHost) stretchHost.innerHTML = '';
 
-    if(player.index !== lastIllustrationIndex){
-      document.getElementById('pIllustration').innerHTML = buildFigureSVG(patternForExercise(ex), 'small');
-      lastIllustrationIndex = player.index;
+    const illKey = `${player.index}-work`;
+    if(illKey !== lastIllustrationKey){
+      illustrationEl.innerHTML = buildFigureSVG(patternForExercise(ex), 'small');
+      lastIllustrationKey = illKey;
     }
   }
 
-  if(player.phase==='prep'){
+  if(isPrepRest){
     timerLabel.className = 'player-timer prep';
     timerLabel.textContent = player.remaining>0 ? player.remaining : 'GO';
+  }else if(ex.isDrinksBreak){
+    timerLabel.className = 'player-timer prep';
+    timerLabel.textContent = fmtClock(player.remaining);
   }else{
     timerLabel.className = 'player-timer work';
     timerLabel.textContent = fmtClock(player.remaining);
@@ -1760,22 +2097,28 @@ function renderPlayer(){
   const next = session.items[player.index+1];
   if(next){
     if(next.isDrinksBreak){
-      nextLabel.textContent = `Next: 💧 Drinks Break (${next.workSeconds}s)`;
+      nextLabel.innerHTML = `<span class="next-prefix">Next:</span> 💧 Drinks Break (${next.workSeconds}s)`;
     } else if(next.isCircuit){
-      nextLabel.textContent = `Next: ${next.name} (Rnd ${next.round})`;
+      nextLabel.innerHTML = `<span class="next-prefix">Next:</span> ${escapeHtml(next.name)} (Rnd ${next.round})`;
     } else {
-      nextLabel.textContent = `Next: ${next.name}`;
+      nextLabel.innerHTML = `<span class="next-prefix">Next:</span> ${escapeHtml(next.name)}`;
     }
   } else {
-    nextLabel.textContent = 'Last exercise';
+    nextLabel.innerHTML = '<span class="next-prefix">Final move</span>';
   }
 
   bottom.innerHTML = `
     <div class="player-controls">
-      <button class="btn btn-ghost btn-sm" id="pPauseBtn">${player.paused?'Resume':'Pause'}</button>
-      <button class="btn btn-ghost btn-sm" id="pSkipBtn">Skip</button>
+      <button type="button" class="btn btn-player-pause ${player.paused ? 'is-paused' : ''}" id="pPauseBtn">
+        <span class="ctrl-icon">${player.paused ? '▶' : '⏸'}</span>
+        <span>${player.paused ? 'Resume' : 'Pause'}</span>
+      </button>
+      <button type="button" class="btn btn-player-skip" id="pSkipBtn">
+        <span>Skip</span>
+        <span class="ctrl-icon">⏭</span>
+      </button>
     </div>
-    <button class="btn btn-danger" id="pEndBtn">End workout</button>
+    <button type="button" class="btn btn-danger" id="pEndBtn">End Workout</button>
   `;
   document.getElementById('pPauseBtn').addEventListener('click', togglePause);
   document.getElementById('pSkipBtn').addEventListener('click', skipExercise);
@@ -1787,6 +2130,407 @@ function escapeHtml(str){
   return String(str).replace(/[&<>"']/g, s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
 }
 function escapeAttr(str){ return escapeHtml(str); }
+
+/* ==========================================================================
+   ROUTINE BUILDER MODE
+   ========================================================================== */
+let builderRoutine = {
+  name: '',
+  circuit: false,
+  circuitRounds: 3,
+  intensity: 'balanced',
+  activeCategory: 'all',
+  searchQuery: '',
+  items: []
+};
+
+function openBuilder(){
+  builderRoutine = {
+    name: '',
+    circuit: session.circuit || false,
+    circuitRounds: session.circuitRounds || 3,
+    intensity: session.intensity || 'balanced',
+    activeCategory: 'all',
+    searchQuery: '',
+    items: session.items.filter(i => !i.isWarmup && !i.isCooldown && !i.isDrinksBreak).map(i => ({...i}))
+  };
+  renderBuilderOverlay();
+  const overlay = document.getElementById('builderOverlay');
+  if(overlay){
+    overlay.classList.add('show');
+    overlay.scrollTop = 0;
+  }
+}
+
+function closeBuilder(){
+  const overlay = document.getElementById('builderOverlay');
+  if(overlay) overlay.classList.remove('show');
+}
+
+function renderBuilderOverlay(){
+  const overlay = document.getElementById('builderOverlay');
+  if(!overlay) return;
+
+  const totalMoves = builderRoutine.items.length;
+  const timing = getTimingForSlot(45, builderRoutine.intensity);
+  const totalMins = builderRoutine.circuit 
+    ? Math.max(1, Math.round((totalMoves * builderRoutine.circuitRounds * (timing.work + timing.rest)) / 60))
+    : Math.max(1, Math.round((totalMoves * (timing.work + timing.rest)) / 60));
+
+  const filteredExercises = exercises.filter(e => {
+    const matchesCat = builderRoutine.activeCategory === 'all' || e.category === builderRoutine.activeCategory;
+    const matchesSearch = !builderRoutine.searchQuery || e.name.toLowerCase().includes(builderRoutine.searchQuery.toLowerCase()) || (e.equipment||[]).some(eq => eq.toLowerCase().includes(builderRoutine.searchQuery.toLowerCase()));
+    return matchesCat && matchesSearch;
+  });
+
+  overlay.innerHTML = `
+    <!-- Topbar Navigation -->
+    <div class="builder-topbar">
+      <button type="button" class="builder-back-btn" id="bCloseBtn">
+        <span>←</span> Today
+      </button>
+      <div class="builder-title">Routine Builder</div>
+      <button type="button" class="builder-clear-btn" id="bClearBtn">Clear</button>
+    </div>
+
+    <!-- Routine Config Shaded Card -->
+    <div class="builder-card">
+      <input type="text" id="bNameInput" class="builder-input" placeholder="Routine Name (e.g. Morning Full-Body)" value="${escapeAttr(builderRoutine.name)}">
+
+      <div class="circuit-toggle-wrap">
+        <span class="circuit-label">Circuit Mode</span>
+        <label class="circuit-switch">
+          <input type="checkbox" id="bCircuitToggle" ${builderRoutine.circuit ? 'checked' : ''}>
+          <span class="circuit-slider-ui"></span>
+        </label>
+      </div>
+      <div class="circuit-rounds-selector" id="bRoundsWrap" style="${builderRoutine.circuit ? '' : 'display:none;'}">
+        ${[1, 2, 3].map(r => `<button type="button" class="round-chip ${builderRoutine.circuitRounds===r?'active':''}" data-bcrounds="${r}">${r} ${r===1?'Round':'Rounds'}</button>`).join('')}
+      </div>
+
+      <div style="margin-top:14px; padding-top:14px; border-top:1px solid #F1F5F9;">
+        <div class="section-title" style="margin:0 0 8px;">Pace &amp; Intensity</div>
+        <div class="intensity-stops">
+          <button type="button" class="intensity-stop-btn ${builderRoutine.intensity==='steady'?'active':''}" data-bintensity="steady">
+            <div class="stop-name">Steady</div>
+            <div class="stop-rest">Longer Rest</div>
+          </button>
+          <button type="button" class="intensity-stop-btn ${builderRoutine.intensity==='balanced'?'active':''}" data-bintensity="balanced">
+            <div class="stop-name">Balanced</div>
+            <div class="stop-rest">Moderate</div>
+          </button>
+          <button type="button" class="intensity-stop-btn ${builderRoutine.intensity==='hiit'?'active':''}" data-bintensity="hiit">
+            <div class="stop-name">HIIT</div>
+            <div class="stop-rest">Max Burn</div>
+          </button>
+        </div>
+      </div>
+
+      <div class="builder-calc-pill">
+        ${totalMoves} MOVES · ~${totalMins} MIN ${builderRoutine.circuit ? `(${builderRoutine.circuitRounds} ROUNDS)` : ''} · ${builderRoutine.intensity.toUpperCase()}
+      </div>
+    </div>
+
+    <!-- Selected Moves List -->
+    <div class="section-title">Your Selected Moves (${totalMoves})</div>
+    <div class="builder-items-list" id="bSelectedList">
+      ${totalMoves > 0 ? builderRoutine.items.map((e, idx) => `
+        <div class="builder-item-row">
+          <div class="ex-fig-clean">${buildFigureSVG(patternForExercise(e), 'small mini')}</div>
+          <div class="builder-item-name">
+            <div>${escapeHtml(e.name)}</div>
+            <div class="builder-item-sub">${CAT_LABEL[e.category]||'Move'} · ${(e.equipment||[]).join(', ')||'Bodyweight'}</div>
+          </div>
+          <div class="builder-item-actions">
+            <button type="button" class="builder-mini-btn" data-bmoveup="${idx}" title="Move up">▲</button>
+            <button type="button" class="builder-mini-btn" data-bmovedown="${idx}" title="Move down">▼</button>
+            <button type="button" class="builder-mini-btn del" data-bdel="${idx}" title="Remove">✕</button>
+          </div>
+        </div>
+      `).join('') : `
+        <div class="builder-card builder-empty-hint">
+          No exercises added yet.<br>Filter and tap <strong>+ Add</strong> below to build your custom routine.
+        </div>
+      `}
+    </div>
+
+    <!-- Bottom Action Controls -->
+    ${totalMoves > 0 ? `
+      <div style="margin: 16px 0 20px;">
+        <button type="button" class="btn-start-pill" id="bStartNowBtn">▶ Load &amp; Start Workout</button>
+        <button type="button" class="btn-ghost-pill" id="bSaveProfileBtn">Save as Profile</button>
+      </div>
+    ` : ''}
+
+    <!-- Exercise Library Picker -->
+    <div class="section-title" style="margin-top:20px;">Add From Exercise Library (${filteredExercises.length})</div>
+    <input type="text" id="bSearchInput" class="builder-search-input" placeholder="Search exercises or equipment..." value="${escapeAttr(builderRoutine.searchQuery)}">
+
+    <div class="builder-filter-chips">
+      ${['all', 'strength', 'cardio', 'core', 'mobility'].map(c => `
+        <button type="button" class="builder-filter-chip ${builderRoutine.activeCategory===c?'active':''}" data-bcat="${c}">
+          ${c === 'all' ? 'All Moves' : CAT_LABEL[c]}
+        </button>
+      `).join('')}
+    </div>
+
+    <div id="bLibraryList">
+      ${filteredExercises.map(e => `
+        <div class="builder-lib-row">
+          <div class="ex-fig-clean">${buildFigureSVG(patternForExercise(e), 'small mini')}</div>
+          <div class="builder-lib-info">
+            <div class="builder-lib-name">${escapeHtml(e.name)}</div>
+            <div class="builder-lib-meta">
+              <span>${CAT_LABEL[e.category]||'Exercise'}</span>
+              <span>·</span>
+              <span>${(e.equipment||[]).join(', ')||'Bodyweight'}</span>
+            </div>
+          </div>
+          <button type="button" class="btn-add-lib" data-badd="${e.id}">+ Add</button>
+        </div>
+      `).join('')}
+    </div>
+  `;
+
+  // Bind Builder Events
+  document.getElementById('bCloseBtn').addEventListener('click', closeBuilder);
+  document.getElementById('bClearBtn').addEventListener('click', () => {
+    builderRoutine.items = [];
+    renderBuilderOverlay();
+  });
+  document.getElementById('bNameInput').addEventListener('input', (e) => {
+    builderRoutine.name = e.target.value;
+  });
+
+  const bCircuitToggle = document.getElementById('bCircuitToggle');
+  if(bCircuitToggle){
+    bCircuitToggle.addEventListener('change', (e) => {
+      builderRoutine.circuit = e.target.checked;
+      renderBuilderOverlay();
+    });
+  }
+
+  overlay.querySelectorAll('#bRoundsWrap .round-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      builderRoutine.circuitRounds = parseInt(chip.dataset.bcrounds, 10);
+      renderBuilderOverlay();
+    });
+  });
+
+  overlay.querySelectorAll('.intensity-stops .intensity-stop-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      builderRoutine.intensity = btn.dataset.bintensity;
+      renderBuilderOverlay();
+    });
+  });
+
+  // Reorder & Remove
+  overlay.querySelectorAll('[data-bmoveup]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = parseInt(btn.dataset.bmoveup, 10);
+      if(idx > 0){
+        const temp = builderRoutine.items[idx];
+        builderRoutine.items[idx] = builderRoutine.items[idx - 1];
+        builderRoutine.items[idx - 1] = temp;
+        renderBuilderOverlay();
+      }
+    });
+  });
+
+  overlay.querySelectorAll('[data-bmovedown]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = parseInt(btn.dataset.bmovedown, 10);
+      if(idx < builderRoutine.items.length - 1){
+        const temp = builderRoutine.items[idx];
+        builderRoutine.items[idx] = builderRoutine.items[idx + 1];
+        builderRoutine.items[idx + 1] = temp;
+        renderBuilderOverlay();
+      }
+    });
+  });
+
+  overlay.querySelectorAll('[data-bdel]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = parseInt(btn.dataset.bdel, 10);
+      builderRoutine.items.splice(idx, 1);
+      renderBuilderOverlay();
+    });
+  });
+
+  // Add from Library
+  overlay.querySelectorAll('[data-badd]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const ex = exercises.find(x => x.id === btn.dataset.badd);
+      if(ex){
+        builderRoutine.items.push({ ...ex, id: uid(), baseId: ex.id });
+        renderBuilderOverlay();
+        showToast(ex.name + ' added');
+      }
+    });
+  });
+
+  // Search & Filter
+  const bSearch = document.getElementById('bSearchInput');
+  if(bSearch){
+    bSearch.addEventListener('input', (e) => {
+      builderRoutine.searchQuery = e.target.value;
+      const bLib = document.getElementById('bLibraryList');
+      if(bLib){
+        const matches = exercises.filter(x => {
+          const matchesCat = builderRoutine.activeCategory === 'all' || x.category === builderRoutine.activeCategory;
+          const matchesSearch = !builderRoutine.searchQuery || x.name.toLowerCase().includes(builderRoutine.searchQuery.toLowerCase()) || (x.equipment||[]).some(eq => eq.toLowerCase().includes(builderRoutine.searchQuery.toLowerCase()));
+          return matchesCat && matchesSearch;
+        });
+        bLib.innerHTML = matches.map(e => `
+          <div class="builder-lib-row">
+            <div class="ex-fig-clean">${buildFigureSVG(patternForExercise(e), 'small mini')}</div>
+            <div class="builder-lib-info">
+              <div class="builder-lib-name">${escapeHtml(e.name)}</div>
+              <div class="builder-lib-meta">
+                <span>${CAT_LABEL[e.category]||'Exercise'}</span>
+                <span>·</span>
+                <span>${(e.equipment||[]).join(', ')||'Bodyweight'}</span>
+              </div>
+            </div>
+            <button type="button" class="btn-add-lib" data-badd="${e.id}">+ Add</button>
+          </div>
+        `).join('');
+        bLib.querySelectorAll('[data-badd]').forEach(b => {
+          b.addEventListener('click', () => {
+            const ex = exercises.find(x => x.id === b.dataset.badd);
+            if(ex){
+              builderRoutine.items.push({ ...ex, id: uid(), baseId: ex.id });
+              renderBuilderOverlay();
+              showToast(ex.name + ' added');
+            }
+          });
+        });
+      }
+    });
+  }
+
+  overlay.querySelectorAll('.builder-filter-chips .builder-filter-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      builderRoutine.activeCategory = chip.dataset.bcat;
+      renderBuilderOverlay();
+    });
+  });
+
+  // Action Buttons: Load & Start, Save as Profile
+  const bStartNowBtn = document.getElementById('bStartNowBtn');
+  if(bStartNowBtn){
+    bStartNowBtn.addEventListener('click', () => {
+      loadBuilderRoutineToToday(true);
+    });
+  }
+
+  const bSaveProfileBtn = document.getElementById('bSaveProfileBtn');
+  if(bSaveProfileBtn){
+    bSaveProfileBtn.addEventListener('click', async () => {
+      const name = (builderRoutine.name || '').trim() || 'Custom Routine ' + new Date().toLocaleDateString(undefined, {month:'short', day:'numeric'});
+      profiles.push({
+        id: uid(),
+        name: name,
+        mode: 'fixed',
+        targetMinutes: totalMins,
+        targetCount: builderRoutine.items.length,
+        intensity: builderRoutine.intensity,
+        circuit: builderRoutine.circuit,
+        circuitRounds: builderRoutine.circuitRounds,
+        categories: [...new Set(builderRoutine.items.map(i => i.category))],
+        exerciseIds: builderRoutine.items.map(i => i.baseId || i.id)
+      });
+      await saveProfiles();
+      renderProfiles();
+      showToast('Profile "' + name + '" saved!');
+      closeBuilder();
+    });
+  }
+}
+
+function loadBuilderRoutineToToday(autoStart = false){
+  if(builderRoutine.items.length === 0){
+    showToast('Add at least one move to your routine');
+    return;
+  }
+  session.circuit = builderRoutine.circuit;
+  session.circuitRounds = builderRoutine.circuitRounds;
+  session.intensity = builderRoutine.intensity;
+  session.targetCount = builderRoutine.items.length;
+
+  const warmupSec = session.warmup ? (session.warmupSeconds + 10) : 0;
+  const cooldownSec = session.cooldown ? session.cooldownSeconds : 0;
+  const intensity = session.intensity || 'balanced';
+
+  let fullSession = [];
+  if(session.warmup) fullSession.push(makeWarmupItem(session.warmupSeconds));
+
+  if(session.circuit){
+    const rounds = Math.min(3, Math.max(1, session.circuitRounds || 2));
+    const drinksSec = getDrinksBreakSeconds(intensity);
+    const totalDrinksTime = (rounds > 1) ? ((rounds - 1) * drinksSec) : 0;
+    const availSec = Math.max(60, (session.targetMinutes * 60) - warmupSec - cooldownSec - totalDrinksTime);
+    const totalSlots = builderRoutine.items.length * rounds;
+    const slotSec = Math.floor(availSec / totalSlots);
+    const { work, rest } = getTimingForSlot(slotSec, intensity);
+
+    for(let r = 1; r <= rounds; r++){
+      builderRoutine.items.forEach((ex, exIdx) => {
+        fullSession.push({
+          ...ex,
+          id: 'circuit-' + r + '-' + ex.id,
+          baseId: ex.baseId || ex.id,
+          round: r,
+          totalRounds: rounds,
+          exerciseIndex: exIdx,
+          exerciseTotal: builderRoutine.items.length,
+          workSeconds: work,
+          restSeconds: rest,
+          duration: +(slotSec / 60).toFixed(2),
+          setsReps: `Round ${r}/${rounds}`,
+          isCircuit: true,
+          done: false
+        });
+      });
+      if(r < rounds){
+        fullSession.push(makeDrinksBreakItem(r, r + 1, drinksSec));
+      }
+    }
+  } else {
+    const totalSlots = builderRoutine.items.length;
+    const availSec = Math.max(60, (session.targetMinutes * 60) - warmupSec - cooldownSec);
+    const slotSec = Math.floor(availSec / totalSlots);
+    const { work, rest } = getTimingForSlot(slotSec, intensity);
+
+    builderRoutine.items.forEach((ex, exIdx) => {
+      fullSession.push({
+        ...ex,
+        id: uid(),
+        baseId: ex.baseId || ex.id,
+        exerciseIndex: exIdx,
+        exerciseTotal: builderRoutine.items.length,
+        workSeconds: work,
+        restSeconds: rest,
+        duration: +(slotSec / 60).toFixed(2),
+        setsReps: `${work}s work / ${rest}s rest`,
+        isCircuit: false,
+        done: false
+      });
+    });
+  }
+
+  if(session.cooldown) fullSession.push(makeCooldownItem(session.cooldownSeconds));
+
+  session.items = fullSession;
+  closeBuilder();
+  renderToday();
+
+  if(autoStart){
+    startWorkout();
+  } else {
+    showToast('Loaded custom routine into Today!');
+  }
+}
 
 /* ---------------- Init ---------------- */
 async function init(){
@@ -1801,6 +2545,10 @@ async function init(){
   document.querySelectorAll('.tab').forEach(t=>{
     t.addEventListener('click', ()=>setView(t.dataset.view));
   });
+
+  const openBBtn = document.getElementById('openBuilderBtn');
+  if(openBBtn) openBBtn.addEventListener('click', openBuilder);
+
   renderToday();
   renderLibrary();
   renderProfiles();

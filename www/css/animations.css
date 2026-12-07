@@ -26,10 +26,43 @@
   stroke-linecap: round;
   fill: none;
 }
+/* Enhanced stroke hierarchy & physical depth */
+.illustration .seg-torso {
+  stroke-width: 7.5;
+}
+.illustration .seg-thighL {
+  stroke-width: 6.5;
+}
+.illustration .seg-calfL {
+  stroke-width: 5.5;
+}
+.illustration .seg-upperarmL {
+  stroke-width: 5.8;
+}
+.illustration .seg-forearmL {
+  stroke-width: 5.0;
+}
+/* 3D Foreground / Background Depth */
+.illustration .armR .seg,
+.illustration .legR .seg {
+  stroke-opacity: 0.50;
+  stroke-width: 5.0;
+}
+/* Solid head with clean stroke */
+.illustration .seg-head {
+  fill: var(--card, #FFFFFF);
+  stroke-width: 5.5;
+}
+/* Ground contact shadow */
+.illustration .ground-shadow {
+  fill: rgba(15, 23, 42, 0.06);
+}
 .illustration.mini .seg {
-  stroke: var(--meter);
+  stroke: var(--accent);
+  stroke-width: 6.5;
 }
 .illustration.small .seg {
+  stroke: var(--accent);
   stroke-width: 7;
 }
 
@@ -56,6 +89,41 @@
 @keyframes swayTiny {
   0%, 100% { transform: rotate(-3deg); }
   50% { transform: rotate(3deg); }
+}
+
+/* ==========================================================================
+   REST / RECOVERY: Calm rhythmic breathing & pulsing halo ring (Ocean Sky Blue)
+   ========================================================================== */
+.anim-rest .seg {
+  stroke: #0284C7 !important;
+}
+.anim-rest .upperBody { animation: rest-breathe 3.6s ease-in-out infinite; }
+.anim-rest .armL { animation: rest-arm-l 3.6s ease-in-out infinite; }
+.anim-rest .armR { animation: rest-arm-r 3.6s ease-in-out infinite; }
+.anim-rest .rest-halo {
+  fill: rgba(56, 189, 248, 0.06);
+  stroke: #38BDF8;
+  stroke-width: 2.5;
+  stroke-opacity: 0.45;
+  transform-origin: 60px 82px;
+  animation: rest-halo-pulse 3.6s ease-in-out infinite;
+}
+
+@keyframes rest-breathe {
+  0%, 100% { transform: translateY(0px); }
+  50%      { transform: translateY(-4px); }
+}
+@keyframes rest-arm-l {
+  0%, 100% { transform: rotate(10deg); }
+  50%      { transform: rotate(18deg); }
+}
+@keyframes rest-arm-r {
+  0%, 100% { transform: rotate(-10deg); }
+  50%      { transform: rotate(-18deg); }
+}
+@keyframes rest-halo-pulse {
+  0%, 100% { transform: scale(0.92); stroke-opacity: 0.22; }
+  50%      { transform: scale(1.08); stroke-opacity: 0.55; }
 }
 
 /* ==========================================================================
