@@ -1,6 +1,6 @@
 /* ---------------- Exercise Database & Back Classifications ---------------- */
-const CATEGORIES = ["strength", "cardio", "core", "mobility", "yoga"];
-const CAT_LABEL = { strength: "Strength", cardio: "Cardio", core: "Core", mobility: "Mobility", yoga: "Yoga" };
+const CATEGORIES = ["strength", "cardio", "core", "mobility"];
+const CAT_LABEL = { strength: "Strength", cardio: "Cardio", core: "Core", mobility: "Mobility" };
 const EQUIPMENT_OPTIONS = ["Bodyweight", "Dumbbells", "Kettlebell", "Resistance Band", "Chair/Bench", "Wall", "Jump rope", "Stairs", "Pull-up Bar"];
 
 // Spine and Back Health Classifications

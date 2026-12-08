@@ -25,22 +25,21 @@ const PATTERN_OPTIONS = [
   {key:"downdog", label:"Downward dog"},
   {key:"childspose", label:"Child's pose"},
   {key:"cobra", label:"Cobra pose"},
-  {key:"warrior", label:"Warrior pose"},
-  {key:"tree", label:"Tree pose"},
-  {key:"sunflow", label:"Sun salutation flow"},
+  {key:"chestopener", label:"Chest opener stretch"},
+  {key:"quadstretch", label:"Standing quad stretch"},
   {key:"wallsit", label:"Wall sit"},
   {key:"legraise", label:"Leg raise (lying)"},
   {key:"hamstring", label:"Seated hamstring stretch"},
   {key:"hipflexor", label:"Hip flexor lunge stretch"},
 ];
 const PATTERN_MIGRATE_BY_NAME = {"Wall Sit":["squat","wallsit"],"Leg Raises":["situp","legraise"],"Hamstring Stretch":["stretch","hamstring"],"Hip Flexor Stretch":["stretch","hipflexor"]};
-const PATTERN_FALLBACK_BY_CATEGORY = { strength:"squat", cardio:"jumpingjack", core:"situp", mobility:"stretch", yoga:"downdog" };
+const PATTERN_FALLBACK_BY_CATEGORY = { strength:"squat", cardio:"jumpingjack", core:"situp", mobility:"stretch" };
 function patternForExercise(ex){
   return ex.pattern || PATTERN_FALLBACK_BY_CATEGORY[ex.category] || "squat";
 }
 function buildFigureSVG(pattern, sizeClass){
   return `<svg class="illustration ${sizeClass||''} anim-${pattern}" viewBox="0 0 120 160" preserveAspectRatio="xMidYMid meet">
-    <ellipse class="ground-shadow" cx="60" cy="148" rx="28" ry="4"/>
+    <line class="ground-line" x1="22" y1="149" x2="98" y2="149"/>
     <g class="rig">
       <g transform="translate(60,90)">
         <g class="bodyRotate">
@@ -93,8 +92,8 @@ function buildFigureSVG(pattern, sizeClass){
  */
 function buildRestSVG(sizeClass){
   return `<svg class="illustration ${sizeClass||''} anim-rest" viewBox="0 0 120 160" preserveAspectRatio="xMidYMid meet">
-    <circle class="rest-halo" cx="60" cy="82" r="54"/>
-    <ellipse class="ground-shadow" cx="60" cy="148" rx="24" ry="4"/>
+    <circle class="rest-halo" cx="60" cy="82" r="52"/>
+    <line class="ground-line" x1="24" y1="149" x2="96" y2="149"/>
     <g class="rig">
       <g transform="translate(60,90)">
         <g class="bodyRotate">

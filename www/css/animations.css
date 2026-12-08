@@ -21,8 +21,8 @@
   overflow: visible;
 }
 .illustration .seg {
-  stroke: var(--accent);
-  stroke-width: 6;
+  stroke: #0F172A;
+  stroke-width: 6.2;
   stroke-linecap: round;
   fill: none;
 }
@@ -45,25 +45,44 @@
 /* 3D Foreground / Background Depth */
 .illustration .armR .seg,
 .illustration .legR .seg {
-  stroke-opacity: 0.50;
+  stroke: #94A3B8;
+  stroke-opacity: 1;
   stroke-width: 5.0;
 }
-/* Solid head with clean stroke */
+/* Solid silhouette head */
 .illustration .seg-head {
-  fill: var(--card, #FFFFFF);
-  stroke-width: 5.5;
+  fill: #0F172A;
+  stroke: none;
 }
-/* Ground contact shadow */
-.illustration .ground-shadow {
-  fill: rgba(15, 23, 42, 0.06);
+/* Crisp horizon floor baseline */
+.illustration .ground-line {
+  stroke: #E2E8F0;
+  stroke-width: 2;
+  stroke-linecap: round;
 }
 .illustration.mini .seg {
-  stroke: var(--accent);
-  stroke-width: 6.5;
+  stroke: #0F172A;
+  stroke-width: 6.8;
+}
+.illustration.mini .armR .seg,
+.illustration.mini .legR .seg {
+  stroke: #94A3B8;
+}
+.illustration.mini .seg-head {
+  fill: #0F172A;
+  stroke: none;
 }
 .illustration.small .seg {
-  stroke: var(--accent);
+  stroke: #0F172A;
   stroke-width: 7;
+}
+.illustration.small .armR .seg,
+.illustration.small .legR .seg {
+  stroke: #94A3B8;
+}
+.illustration.small .seg-head {
+  fill: #0F172A;
+  stroke: none;
 }
 
 .illustration .rig,
@@ -92,16 +111,30 @@
 }
 
 /* ==========================================================================
-   REST / RECOVERY: Calm rhythmic breathing & pulsing halo ring
+   REST / RECOVERY: Calm rhythmic breathing & pulsing halo ring (Ocean Sky Blue)
    ========================================================================== */
+.anim-rest .seg {
+  stroke: #0284C7 !important;
+}
+.anim-rest .armR .seg,
+.anim-rest .legR .seg {
+  stroke: #7DD3FC !important;
+}
+.anim-rest .seg-head {
+  fill: #0284C7 !important;
+  stroke: none !important;
+}
+.anim-rest .ground-line {
+  stroke: #BAE6FD;
+}
 .anim-rest .upperBody { animation: rest-breathe 3.6s ease-in-out infinite; }
 .anim-rest .armL { animation: rest-arm-l 3.6s ease-in-out infinite; }
 .anim-rest .armR { animation: rest-arm-r 3.6s ease-in-out infinite; }
 .anim-rest .rest-halo {
-  fill: none;
-  stroke: var(--mint, #10B981);
-  stroke-width: 2.5;
-  stroke-opacity: 0.35;
+  fill: rgba(56, 189, 248, 0.06);
+  stroke: #38BDF8;
+  stroke-width: 2;
+  stroke-opacity: 0.45;
   transform-origin: 60px 82px;
   animation: rest-halo-pulse 3.6s ease-in-out infinite;
 }
@@ -651,7 +684,7 @@
 }
 
 /* ==========================================================================
-   14. YOGA POSES (Downward Dog, Child's Pose, Cobra, Warrior, Tree, Sun Flow)
+   14. DECOMPRESSION FLOWS & FULL-BODY STRETCH POSES
    ========================================================================== */
 .anim-downdog .rig { animation: dd-rig 3.2s ease-in-out infinite; }
 .anim-downdog .upperBody { transform: rotate(112deg); }
@@ -690,71 +723,35 @@
   50%      { transform: rotate(-92deg); }
 }
 
-.anim-warrior .rig { animation: wr-rig 3s ease-in-out infinite; }
-.anim-warrior .legL { transform: rotate(-85deg); }
-.anim-warrior .kneeL { transform: rotate(85deg); }
-.anim-warrior .legR { transform: rotate(58deg); }
-.anim-warrior .armL { transform: rotate(-90deg); }
-.anim-warrior .armR { transform: rotate(90deg); }
-@keyframes wr-rig {
-  0%, 100% { transform: translate(0, 27px); }
-  50%      { transform: translate(0, 25.5px); }
+.anim-chestopener .upperBody { animation: co-ub 3.6s ease-in-out infinite; }
+.anim-chestopener .armL, .anim-chestopener .armR { animation: co-arm 3.6s ease-in-out infinite; }
+.anim-chestopener .elbowL, .anim-chestopener .elbowR { transform: rotate(22deg); }
+@keyframes co-ub {
+  0%, 100% { transform: rotate(0deg); }
+  50%      { transform: rotate(-10deg); } /* Gentle thoracic chest lift */
+}
+@keyframes co-arm {
+  0%, 100% { transform: rotate(24deg); }
+  50%      { transform: rotate(52deg); } /* Hands clasped & drawn back behind torso */
 }
 
-.anim-tree .legL { transform: rotate(-70deg); }
-.anim-tree .kneeL { transform: rotate(130deg); }
-.anim-tree .armL, .anim-tree .armR { transform: rotate(-172deg); }
-.anim-tree .rig { animation: tr-rig 3.4s ease-in-out infinite; }
-@keyframes tr-rig {
-  0%, 100% { transform: translateX(-1.5px); }
-  50%      { transform: translateX(1.5px); }
+.anim-quadstretch .rig { animation: qs-rig 3.6s ease-in-out infinite; }
+.anim-quadstretch .legL { transform: rotate(0deg); }
+.anim-quadstretch .legR { transform: rotate(16deg); }
+.anim-quadstretch .kneeR { animation: qs-kneeR 3.6s ease-in-out infinite; }
+.anim-quadstretch .armR { animation: qs-armR 3.6s ease-in-out infinite; }
+.anim-quadstretch .armL { transform: rotate(-16deg); }
+@keyframes qs-rig {
+  0%, 100% { transform: translateY(0px); }
+  50%      { transform: translateY(-2px); }
 }
-
-.anim-sunflow .rig { animation: sn-rig 8s ease-in-out infinite; }
-.anim-sunflow .bodyRotate { animation: sn-body 8s ease-in-out infinite; }
-.anim-sunflow .upperBody { animation: sn-ub 8s ease-in-out infinite; }
-.anim-sunflow .legL, .anim-sunflow .legR { animation: sn-leg 8s ease-in-out infinite; }
-.anim-sunflow .armL, .anim-sunflow .armR { animation: sn-arm 8s ease-in-out infinite; }
-.anim-sunflow .elbowL, .anim-sunflow .elbowR { animation: sn-elbow 8s ease-in-out infinite; }
-@keyframes sn-rig {
-  0%         { transform: translate(0, 0); }
-  14%        { transform: translate(-12px, 0); }
-  30%        { transform: translate(0, 34px); }
-  46%        { transform: translate(0, 55px); }
-  64%        { transform: translate(-20px, 10px); }
-  82%, 100%  { transform: translate(0, 0); }
+@keyframes qs-kneeR {
+  0%, 100% { transform: rotate(105deg); }
+  50%      { transform: rotate(128deg); } /* Heel gently pulled toward glute */
 }
-@keyframes sn-body {
-  0%, 14%    { transform: rotate(0deg); }
-  30%        { transform: rotate(66deg); }
-  46%, 100%  { transform: rotate(0deg); }
-}
-@keyframes sn-ub {
-  0%         { transform: rotate(0deg); }
-  14%        { transform: rotate(108deg); }
-  30%        { transform: rotate(0deg); }
-  46%        { transform: rotate(55deg); }
-  64%        { transform: rotate(112deg); }
-  82%, 100%  { transform: rotate(0deg); }
-}
-@keyframes sn-leg {
-  0%, 30%    { transform: rotate(0deg); }
-  46%        { transform: rotate(90deg); }
-  64%        { transform: rotate(35deg); }
-  82%, 100%  { transform: rotate(0deg); }
-}
-@keyframes sn-arm {
-  0%         { transform: rotate(-172deg); }
-  14%        { transform: rotate(-108deg); }
-  30%        { transform: rotate(-66deg); }
-  46%        { transform: rotate(-11deg); }
-  64%        { transform: rotate(-162deg); }
-  82%, 100%  { transform: rotate(-172deg); }
-}
-@keyframes sn-elbow {
-  0%, 30%    { transform: rotate(0deg); }
-  46%        { transform: rotate(-92deg); }
-  64%, 100%  { transform: rotate(0deg); }
+@keyframes qs-armR {
+  0%, 100% { transform: rotate(22deg); }
+  50%      { transform: rotate(34deg); } /* Arm reaches back to hold ankle */
 }
 
 /* ==========================================================================
@@ -804,4 +801,11 @@
 @keyframes hf-ub {
   0%, 100% { transform: rotate(0deg); }
   50%      { transform: rotate(-6deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .illustration * {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+  }
 }
