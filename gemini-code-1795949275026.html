@@ -1,0 +1,101 @@
+<div id="exercise-anim-demo" style="max-width: 280px; margin: 16px auto; text-align: center; font-family: system-ui, sans-serif;">
+  <svg id="workout-rig" viewBox="0 0 220 240" width="220" height="240" style="background: #f4f7f5; border-radius: 14px; border: 1px solid #d7e4dc;">
+    <!-- Subtle floor shadow -->
+    <ellipse id="floor-shadow" cx="110" cy="216" rx="44" ry="7" fill="rgba(22, 101, 52, 0.16)" />
+
+    <!-- Static right arm (resting on hip) -->
+    <g id="right-arm-group">
+      <line x1="88" y1="92" x2="66" y2="124" stroke="#15803d" stroke-width="11" stroke-linecap="round" />
+      <line x1="66" y1="124" x2="82" y2="144" stroke="#16a34a" stroke-width="9.5" stroke-linecap="round" />
+      <circle cx="82" cy="144" r="5.5" fill="#14532d" />
+    </g>
+
+    <!-- Legs -->
+    <g id="legs-group">
+      <line x1="98" y1="146" x2="90" y2="210" stroke="#15803d" stroke-width="12" stroke-linecap="round" />
+      <line x1="122" y1="146" x2="130" y2="210" stroke="#16a34a" stroke-width="12" stroke-linecap="round" />
+      <!-- Feet -->
+      <rect x="78" y="206" width="18" height="8" rx="4" fill="#14532d" />
+      <rect x="124" y="206" width="18" height="8" rx="4" fill="#14532d" />
+    </g>
+
+    <!-- Torso -->
+    <rect x="88" y="86" width="44" height="64" rx="18" fill="#16a34a" />
+
+    <!-- Head -->
+    <circle cx="110" cy="60" r="16" fill="#15803d" />
+
+    <!-- Active Left Arm (pivots from shoulder at 132, 92) -->
+    <g id="active-arm" transform="translate(132, 92)">
+      <!-- Upper arm -->
+      <line x1="0" y1="0" x2="6" y2="34" stroke="#22c55e" stroke-width="11" stroke-linecap="round" />
+
+      <!-- Forearm + Dumbbell group (pivots from elbow at 6, 34) -->
+      <g id="forearm-group" transform="translate(6, 34)">
+        <line x1="0" y1="0" x2="0" y2="32" stroke="#4ade80" stroke-width="9.5" stroke-linecap="round" />
+        <circle cx="0" cy="32" r="5.5" fill="#14532d" />
+
+        <!-- Dumbbell -->
+        <g id="dumbbell" transform="translate(0, 34)">
+          <line x1="-14" y1="0" x2="14" y2="0" stroke="#334155" stroke-width="4" stroke-linecap="round" />
+          <rect x="-17" y="-8" width="6" height="16" rx="2" fill="#0f172a" />
+          <rect x="11" y="-8" width="6" height="16" rx="2" fill="#0f172a" />
+        </g>
+      </g>
+    </g>
+  </svg>
+
+  <div style="margin-top: 8px; display: flex; gap: 8px; justify-content: center;">
+    <button id="mode-curl" type="button" style="padding: 6px 10px; border-radius: 8px; border: 1px solid #cbd5e1; background: #16a34a; color: #fff; cursor: pointer;">Bicep Curl</button>
+    <button id="mode-press" type="button" style="padding: 6px 10px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; color: #0f172a; cursor: pointer;">Shoulder Press</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const forearm = document.getElementById("forearm-group");
+  const activeArm = document.getElementById("active-arm");
+  const shadow = document.getElementById("floor-shadow");
+  const curlBtn = document.getElementById("mode-curl");
+  const pressBtn = document.getElementById("mode-press");
+
+  let mode = "curl";
+  const start = performance.now();
+
+  function setMode(nextMode) {
+    mode = nextMode;
+    curlBtn.style.background = mode === "curl" ? "#16a34a" : "#fff";
+    curlBtn.style.color = mode === "curl" ? "#fff" : "#0f172a";
+    pressBtn.style.background = mode === "press" ? "#16a34a" : "#fff";
+    pressBtn.style.color = mode === "press" ? "#fff" : "#0f172a";
+  }
+
+  curlBtn.addEventListener("click", () => setMode("curl"));
+  pressBtn.addEventListener("click", () => setMode("press"));
+
+  function animate(now) {
+    // Smooth 2.4s rep cycle using cosine easing (slows naturally at top and bottom of rep)
+    const phase = ((now - start) % 2400) / 2400;
+    const ease = (1 - Math.cos(phase * Math.PI * 2)) / 2;
+
+    if (mode === "curl") {
+      // Shoulder stays steady; forearm curls up (-105 deg) and lowers back (0 deg)
+      activeArm.setAttribute("transform", "translate(132, 92) rotate(0)");
+      const elbowAngle = -105 * ease;
+      forearm.setAttribute("transform", `translate(6, 34) rotate(${elbowAngle.toFixed(2)})`);
+      shadow.setAttribute("rx", (44 - ease * 3).toFixed(1));
+    } else {
+      // Shoulder raises up (-135 deg) while elbow extends upward
+      const shoulderAngle = -135 * ease;
+      const elbowAngle = -75 * (1 - ease);
+      activeArm.setAttribute("transform", `translate(132, 92) rotate(${shoulderAngle.toFixed(2)})`);
+      forearm.setAttribute("transform", `translate(6, 34) rotate(${elbowAngle.toFixed(2)})`);
+      shadow.setAttribute("rx", (44 - ease * 5).toFixed(1));
+    }
+
+    requestAnimationFrame(animate);
+  }
+
+  requestAnimationFrame(animate);
+})();
+</script>
