@@ -3,7 +3,7 @@
    Enables complete offline standalone operation on Android & mobile browsers.
    ========================================================================== */
 
-const CACHE_NAME = 'ontrack-app-v2.4.0';
+const CACHE_NAME = 'ontrack-app-v2.10.0';
 
 const CORE_ASSETS = [
   './',
@@ -16,8 +16,6 @@ const CORE_ASSETS = [
   './js/storage.js',
   './js/audio.js',
   './js/app.js',
-  './fonts/saira-extra-condensed-900-latin.woff2',
-  './fonts/familjen-grotesk-latin.woff2',
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png'
@@ -70,7 +68,7 @@ self.addEventListener('fetch', (event) => {
           return networkResponse;
         }).catch(() => {
           // Offline fallback
-          return cachedResponse;
+          return cachedResponse || Response.error();
         });
 
         return cachedResponse || fetchPromise;

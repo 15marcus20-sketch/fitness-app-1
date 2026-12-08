@@ -71,7 +71,7 @@ let session = {
   warmup: true,
   warmupSeconds: 60,
   cooldown: true,
-  cooldownSeconds: 120,
+  cooldownSeconds: 150,
   categories: ["strength", "cardio", "core", "mobility"], 
   items: [] 
 };
@@ -96,6 +96,291 @@ let profileFormName = '';
 let profileFormCategories = [];
 let profileFormExerciseIds = [];
 
+const UI_ICONS = {
+  voice: `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`,
+  beeps: `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>`,
+  muted: `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`,
+  generate: `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>`,
+  play: `<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg>`,
+  pause: `<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>`,
+  swap: `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>`,
+  skip: `<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><polygon points="5 4 15 12 5 20 5 4"/><rect x="17" y="4" width="2.5" height="16" rx="1"/></svg>`,
+  droplet: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>`,
+  dropletHero: `<svg viewBox="0 0 24 24" width="64" height="64" fill="rgba(2, 132, 199, 0.1)" stroke="#0284C7" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>`,
+  exportIcon: `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`,
+  importIcon: `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>`
+};
+
+/* ---------------- Audio Mode & Studio Modals ---------------- */
+function getAudioMode(){
+  if (typeof audioSettings === 'undefined') return 'all';
+  if (audioSettings.voice) return 'all';
+  if (audioSettings.beeps) return 'beeps';
+  return 'muted';
+}
+
+function syncAudioButtonsUI(){
+  const mode = getAudioMode();
+  const svg = mode === 'all' ? UI_ICONS.voice : mode === 'beeps' ? UI_ICONS.beeps : UI_ICONS.muted;
+  const labelText = mode === 'all' ? 'Voice' : mode === 'beeps' ? 'Beeps' : 'Muted';
+  const headerBtn = document.getElementById('soundToggleBtn');
+  const headerIcon = document.getElementById('soundToggleIcon');
+  if (headerBtn) headerBtn.classList.toggle('muted', mode === 'muted');
+  if (headerIcon) headerIcon.innerHTML = svg;
+  const playerBtn = document.getElementById('pAudioToggleBtn');
+  if (playerBtn) {
+    playerBtn.innerHTML = `${svg}<span>${labelText}</span>`;
+    playerBtn.classList.toggle('muted', mode === 'muted');
+  }
+}
+
+function cycleAudioMode(){
+  const mode = getAudioMode();
+  if (mode === 'all') {
+    audioSettings.voice = false;
+    audioSettings.beeps = true;
+    audioSettings.haptics = true;
+    try { window.speechSynthesis.cancel(); } catch(e) {}
+    showToast('Audio: Beeps only');
+  } else if (mode === 'beeps') {
+    audioSettings.voice = false;
+    audioSettings.beeps = false;
+    audioSettings.haptics = false;
+    try { window.speechSynthesis.cancel(); } catch(e) {}
+    showToast('Audio: Muted');
+  } else {
+    audioSettings.voice = true;
+    audioSettings.beeps = true;
+    audioSettings.haptics = true;
+    showToast('Audio: Voice & Beeps ON');
+  }
+  saveSettings();
+  syncAudioButtonsUI();
+}
+
+function closeAppModal(){
+  const modal = document.getElementById('appModal');
+  if (!modal) return;
+  modal.classList.remove('show');
+  modal.setAttribute('aria-hidden', 'true');
+  modal.innerHTML = '';
+}
+
+function openSettingsModal(){
+  const modal = document.getElementById('appModal');
+  if (!modal) return;
+
+  const renderModalContent = () => {
+    const mode = getAudioMode();
+    const voices = typeof getVoicesForSettings === 'function'
+      ? getVoicesForSettings(audioSettings.gender)
+      : [];
+    const autoMatch = typeof resolveActiveVoice === 'function' ? resolveActiveVoice() : null;
+    const autoLabel = autoMatch ? `Auto (${autoMatch.name} · ${autoMatch.lang})` : 'Auto (British Female Default)';
+
+    modal.innerHTML = `
+      <div class="app-modal-card" role="dialog" aria-modal="true">
+        <div class="app-modal-title" style="margin-bottom:14px;">Voice &amp; Audio Settings</div>
+
+        <div class="settings-group">
+          <span class="settings-label">Audio Mode</span>
+          <div class="settings-seg">
+            <button type="button" class="settings-seg-btn ${mode==='all'?'active':''}" data-smode="all">Voice &amp; Beeps</button>
+            <button type="button" class="settings-seg-btn ${mode==='beeps'?'active':''}" data-smode="beeps">Beeps Only</button>
+            <button type="button" class="settings-seg-btn ${mode==='muted'?'active':''}" data-smode="muted">Muted</button>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <span class="settings-label">Voice Style</span>
+          <div class="settings-seg cols-2">
+            <button type="button" class="settings-seg-btn ${audioSettings.gender==='female'?'active':''}" data-sgender="female">Female (Calming)</button>
+            <button type="button" class="settings-seg-btn ${audioSettings.gender==='male'?'active':''}" data-sgender="male">Male</button>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <span class="settings-label">English Voice</span>
+          <div class="settings-voice-row">
+            <select id="sVoiceSelect" class="settings-select">
+              <option value="" ${!audioSettings.voiceURI ? 'selected' : ''}>${escapeHtml(autoLabel)}</option>
+              ${voices.map(v => `<option value="${escapeAttr(v.voiceURI)}" ${audioSettings.voiceURI===v.voiceURI?'selected':''}>${escapeHtml(v.name)} (${escapeHtml(v.lang)})</option>`).join('')}
+            </select>
+            <button type="button" class="settings-test-btn" id="sTestVoiceBtn">${UI_ICONS.voice}<span>Test</span></button>
+          </div>
+          <div class="settings-hint">${voices.length ? `${voices.length} English ${audioSettings.gender} voice${voices.length===1?'':'s'} on this device` : 'Using device default speech engine'}</div>
+        </div>
+
+        <div class="settings-group" style="padding-top:4px;">
+          <label class="discreet-check-label">
+            <input type="checkbox" id="sHapticsToggle" ${audioSettings.haptics ? 'checked' : ''}>
+            <span>Haptic Vibration Alerts</span>
+          </label>
+        </div>
+
+        <div class="app-modal-actions">
+          <button type="button" class="btn btn-primary" id="mCloseSettingsBtn">Done</button>
+        </div>
+      </div>
+    `;
+
+    modal.querySelectorAll('[data-smode]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const m = btn.dataset.smode;
+        if (m === 'all') { audioSettings.voice = true; audioSettings.beeps = true; }
+        else if (m === 'beeps') { audioSettings.voice = false; audioSettings.beeps = true; try { window.speechSynthesis.cancel(); } catch(e) {} }
+        else { audioSettings.voice = false; audioSettings.beeps = false; try { window.speechSynthesis.cancel(); } catch(e) {} }
+        saveSettings();
+        syncAudioButtonsUI();
+        renderModalContent();
+      });
+    });
+
+    modal.querySelectorAll('[data-sgender]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        audioSettings.gender = btn.dataset.sgender;
+        audioSettings.voiceURI = '';
+        saveSettings();
+        renderModalContent();
+      });
+    });
+
+    const vSel = document.getElementById('sVoiceSelect');
+    if (vSel) {
+      vSel.addEventListener('change', (e) => {
+        audioSettings.voiceURI = e.target.value;
+        saveSettings();
+      });
+    }
+
+    const testBtn = document.getElementById('sTestVoiceBtn');
+    if (testBtn) {
+      testBtn.addEventListener('click', () => {
+        if (typeof testCurrentVoice === 'function') testCurrentVoice();
+      });
+    }
+
+    const hap = document.getElementById('sHapticsToggle');
+    if (hap) {
+      hap.addEventListener('change', (e) => {
+        audioSettings.haptics = e.target.checked;
+        saveSettings();
+      });
+    }
+
+    document.getElementById('mCloseSettingsBtn').addEventListener('click', closeAppModal);
+  };
+
+  renderModalContent();
+  modal.classList.add('show');
+  modal.setAttribute('aria-hidden', 'false');
+  modal.onclick = (e) => { if (e.target === modal) closeAppModal(); };
+}
+
+function showConfirmModal(title, message, confirmLabel = 'Confirm', isDanger = true){
+  return new Promise((resolve) => {
+    const modal = document.getElementById('appModal');
+    if (!modal) { resolve(window.confirm(message)); return; }
+    modal.innerHTML = `
+      <div class="app-modal-card" role="dialog" aria-modal="true">
+        <div class="app-modal-title">${escapeHtml(title)}</div>
+        <div class="app-modal-body">${escapeHtml(message)}</div>
+        <div class="app-modal-actions">
+          <button type="button" class="btn btn-ghost" id="mCancelBtn">Cancel</button>
+          <button type="button" class="btn ${isDanger ? 'btn-danger' : 'btn-primary'}" id="mOkBtn">${escapeHtml(confirmLabel)}</button>
+        </div>
+      </div>
+    `;
+    modal.classList.add('show');
+    modal.setAttribute('aria-hidden', 'false');
+    document.getElementById('mCancelBtn').addEventListener('click', () => { closeAppModal(); resolve(false); });
+    document.getElementById('mOkBtn').addEventListener('click', () => { closeAppModal(); resolve(true); });
+    modal.onclick = (e) => { if (e.target === modal) { closeAppModal(); resolve(false); } };
+  });
+}
+
+function showPromptModal(title, message, placeholder = '', defaultVal = ''){
+  return new Promise((resolve) => {
+    const modal = document.getElementById('appModal');
+    if (!modal) { resolve(window.prompt(message, defaultVal)); return; }
+    modal.innerHTML = `
+      <div class="app-modal-card" role="dialog" aria-modal="true">
+        <div class="app-modal-title">${escapeHtml(title)}</div>
+        <div class="app-modal-body">${escapeHtml(message)}</div>
+        <input type="text" class="builder-input" id="mPromptInput" placeholder="${escapeAttr(placeholder)}" value="${escapeAttr(defaultVal)}">
+        <div class="app-modal-actions">
+          <button type="button" class="btn btn-ghost" id="mCancelBtn">Cancel</button>
+          <button type="button" class="btn btn-primary" id="mOkBtn">Save</button>
+        </div>
+      </div>
+    `;
+    modal.classList.add('show');
+    modal.setAttribute('aria-hidden', 'false');
+    const inp = document.getElementById('mPromptInput');
+    setTimeout(() => inp && inp.focus(), 40);
+    inp.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { const v = inp.value; closeAppModal(); resolve(v); }
+    });
+    document.getElementById('mCancelBtn').addEventListener('click', () => { closeAppModal(); resolve(null); });
+    document.getElementById('mOkBtn').addEventListener('click', () => { const v = inp.value; closeAppModal(); resolve(v); });
+    modal.onclick = (e) => { if (e.target === modal) { closeAppModal(); resolve(null); } };
+  });
+}
+
+function showExerciseCueModal(ex){
+  const modal = document.getElementById('appModal');
+  if (!modal || !ex) return;
+  const bInfo = BACK_CLASSES[ex.backClass || 'spine-friendly'];
+  const setupTags = getExerciseSetupTags(ex);
+  modal.innerHTML = `
+    <div class="app-modal-card" role="dialog" aria-modal="true">
+      <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+        <div class="prep-preview-fig">${buildFigureSVG(patternForExercise(ex), 'small mini')}</div>
+        <div>
+          <div class="app-modal-title" style="margin-bottom:2px;">${escapeHtml(ex.name)}</div>
+          <div class="prep-preview-tags">
+            <span class="prep-preview-tag">${CAT_LABEL[ex.category] || 'Move'}</span>
+            ${setupTags.map(t => `<span class="prep-preview-tag gear">${escapeHtml(t)}</span>`).join('')}
+          </div>
+        </div>
+      </div>
+      ${bInfo ? `
+        <div style="margin-bottom:10px;">
+          <span class="tag back-badge" style="color:${bInfo.color}; border-color:${bInfo.color};">${bInfo.label}</span>
+        </div>
+      ` : ''}
+      <div class="back-mod-box" style="margin-top:0; margin-bottom:16px;">
+        <strong>Form &amp; Spine Cue:</strong>
+        ${escapeHtml(ex.backMod || 'Maintain neutral spine alignment and controlled tempo.')}
+      </div>
+      <div class="app-modal-actions">
+        <button type="button" class="btn btn-primary" id="mOkBtn">Got It</button>
+      </div>
+    </div>
+  `;
+  modal.classList.add('show');
+  modal.setAttribute('aria-hidden', 'false');
+  document.getElementById('mOkBtn').addEventListener('click', closeAppModal);
+  modal.onclick = (e) => { if (e.target === modal) closeAppModal(); };
+}
+
+function getExerciseSetupTags(ex){
+  if (!ex) return ['Bodyweight'];
+  const floorPatterns = new Set(['pushup','plank','sideplank','situp','twist','bridge','legraise','catcow','childspose','cobra','downdog','hamstring','mountainclimber','burpee']);
+  const pat = patternForExercise(ex);
+  const eq = (ex.equipment && ex.equipment.length) ? [...ex.equipment] : ['Bodyweight'];
+  const tags = [];
+  if (floorPatterns.has(pat)) tags.push('Floor / Mat');
+  else if (eq.includes('Chair/Bench')) tags.push('Bench / Chair');
+  else if (eq.includes('Wall')) tags.push('Wall Space');
+  else if (eq.includes('Pull-up Bar')) tags.push('Bar');
+  else tags.push('Standing');
+  eq.forEach(item => {
+    if (!tags.includes(item)) tags.push(item);
+  });
+  return tags;
+}
+
 function makeWarmupItem(seconds){
   return {
     id: 'warmup-' + uid(),
@@ -116,28 +401,29 @@ function makeWarmupItem(seconds){
 }
 
 const COOLDOWN_STRETCHES = [
-  { key: 'hamstring', name: 'Hamstring Fold', cue: 'Hinge softly at hips, relax neck', pattern: 'hamstring' },
-  { key: 'hipflexor', name: 'Hip Flexor', cue: 'Gentle lunge lean, open front hip', pattern: 'hipflexor' },
-  { key: 'chest', name: 'Chest Opener', cue: 'Hands behind back, lift chest', pattern: 'stretch' },
-  { key: 'quad', name: 'Quad Stretch', cue: 'Hold ankle gently, knees together', pattern: 'stretch' },
-  { key: 'shoulder', name: 'Shoulder Roll', cue: 'Slow backward circles, drop tension', pattern: 'shoulderroll' },
-  { key: 'back', name: 'Back Release', cue: 'Gentle spinal fold & deep breath', pattern: 'forwardfold' }
+  { key: 'shoulder', name: 'Neck & Shoulder Release', area: 'Upper Body', cue: 'Slow backward circles, drop tension from neck & traps', pattern: 'shoulderroll' },
+  { key: 'chest', name: 'Chest & Posture Opener', area: 'Chest', cue: 'Hands behind back, draw shoulders back & lift chest', pattern: 'chestopener' },
+  { key: 'back', name: 'Lower Back Release', area: 'Spine & Lats', cue: 'Sit hips toward heels, reach forward & breathe deeply', pattern: 'childspose' },
+  { key: 'hipflexor', name: 'Hip Flexor Lunge', area: 'Hips', cue: 'Gentle split lean, squeeze rear glute to open front hip', pattern: 'hipflexor' },
+  { key: 'quad', name: 'Standing Quad Stretch', area: 'Front Thighs', cue: 'Hold ankle gently behind, knees together, stand tall', pattern: 'quadstretch' },
+  { key: 'hamstring', name: 'Hamstring Fold', area: 'Back Thighs', cue: 'Hinge softly at hips with neutral spine, relax neck', pattern: 'hamstring' }
 ];
 
 function makeCooldownItem(seconds){
+  const mins = +(seconds / 60).toFixed(1);
   return {
     id: 'cooldown-' + uid(),
     baseId: 'cooldown',
-    name: 'Warm-Down: Stretch Prompts',
+    name: 'Warm-Down: Full-Body Stretch',
     category: 'mobility',
     duration: Math.max(1, Math.round(seconds/60)),
     workSeconds: seconds,
     restSeconds: 0,
-    setsReps: `${Math.round(seconds/60)} min free stretch · Pick any`,
+    setsReps: `${mins} min · Pick 4–6 stretches (~20–30s each)`,
     equipment: ['Bodyweight'],
     pattern: 'hamstring',
     backClass: 'decompression',
-    backMod: 'Pick any stretch prompt that feels tight. Breathe slowly into the stretch.',
+    backMod: 'Move through 4–6 full-body stretches for 20–30s each. No fixed order — focus on tight areas.',
     isCooldown: true,
     done: false
   };
@@ -149,7 +435,7 @@ function makeDrinksBreakItem(roundJustCompleted, nextRound, seconds = 45){
     baseId: 'drinks',
     name: 'Drinks Break & Catch Breath',
     category: 'mobility',
-    duration: Math.max(1, Math.round(seconds / 60)),
+    duration: +(seconds / 60).toFixed(2),
     workSeconds: seconds,
     restSeconds: 0,
     setsReps: `${seconds}s hydration pause`,
@@ -205,7 +491,7 @@ function getWorkoutFormula(targetMins, targetCount, isCircuit, rounds, intensity
     const totalSlots = Math.max(1, targetCount * rounds);
     const slotSec = Math.floor(availSec / totalSlots);
     const { work, rest } = getTimingForSlot(slotSec, intensity);
-    return `🔄 Circuit (${intLabel}): ${rounds} Rounds × ${targetCount} Moves · ~${work}s work / ${rest}s rest · ${drinksSec}s Drinks Break`;
+    return `Circuit (${intLabel}): ${rounds} Rounds × ${targetCount} Moves · ~${work}s work / ${rest}s rest · ${drinksSec}s Drinks Break`;
   } else {
     const totalSlots = Math.max(1, targetCount);
     const slotSec = Math.floor(availSec / totalSlots);
@@ -213,9 +499,9 @@ function getWorkoutFormula(targetMins, targetCount, isCircuit, rounds, intensity
     if(work >= 60){
       const m = Math.floor(work / 60), s = work % 60;
       const timeStr = s > 0 ? `${m}m ${s}s` : `${m}m`;
-      return `⚡ Standard (${intLabel}): ${targetCount} Moves · ~${timeStr} work / ${rest}s rest each`;
+      return `Standard (${intLabel}): ${targetCount} Moves · ~${timeStr} work / ${rest}s rest each`;
     }
-    return `⚡ Standard (${intLabel}): ${targetCount} Moves · ~${work}s work / ${rest}s rest each`;
+    return `Standard (${intLabel}): ${targetCount} Moves · ~${work}s work / ${rest}s rest each`;
   }
 }
 
@@ -245,23 +531,45 @@ function poolFor(categories){
   return exercises.filter(e => (categories.length===0 || categories.includes(e.category)) && equipmentOk(e));
 }
 
-function generateItemsFor(cfg){
-  const pool = poolFor(cfg.categories || []);
-  if(pool.length === 0) return [];
+function fisherYatesShuffle(arr){
+  const a = [...arr];
+  for(let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
 
-  const shuffled = [...pool].sort(()=>Math.random()-0.5);
-  const picked = shuffled.slice(0, cfg.targetCount);
-  if(picked.length === 0) return [];
+// Pick balanced exercises avoiding consecutive identical movement patterns or categories
+function pickBalancedExercises(pool, count){
+  const remaining = fisherYatesShuffle(pool);
+  const picked = [];
+  while(picked.length < count && remaining.length > 0){
+    const prev = picked[picked.length - 1];
+    let bestIdx = 0;
+    if(prev){
+      const diffBoth = remaining.findIndex(e => e.pattern !== prev.pattern && e.category !== prev.category);
+      const diffPat = remaining.findIndex(e => e.pattern !== prev.pattern);
+      bestIdx = diffBoth !== -1 ? diffBoth : (diffPat !== -1 ? diffPat : 0);
+    }
+    picked.push(remaining.splice(bestIdx, 1)[0]);
+  }
+  return picked;
+}
 
-  const warmupSec = cfg.warmup ? (cfg.warmupSeconds + 10) : 0;
-  const cooldownSec = cfg.cooldown ? cfg.cooldownSeconds : 0;
+// Shared slot builder for generator, profiles, and custom builder
+function buildCoreSessionItems(picked, cfg){
+  if(!picked || picked.length === 0) return [];
+  const warmupSec = cfg.warmup ? ((cfg.warmupSeconds || 60) + 10) : 0;
+  const cooldownSec = cfg.cooldown ? (cfg.cooldownSeconds || 150) : 0;
   const intensity = cfg.intensity || 'balanced';
+  const targetMins = cfg.targetMinutes || 20;
 
   if(cfg.circuit){
     const rounds = Math.min(3, Math.max(1, cfg.circuitRounds || 2));
     const drinksSec = getDrinksBreakSeconds(intensity);
     const totalDrinksTime = (rounds > 1) ? ((rounds - 1) * drinksSec) : 0;
-    const availSec = Math.max(60, (cfg.targetMinutes * 60) - warmupSec - cooldownSec - totalDrinksTime);
+    const availSec = Math.max(60, (targetMins * 60) - warmupSec - cooldownSec - totalDrinksTime);
     const totalSlots = picked.length * rounds;
     const slotSec = Math.floor(availSec / totalSlots);
     const { work, rest } = getTimingForSlot(slotSec, intensity);
@@ -271,8 +579,8 @@ function generateItemsFor(cfg){
       picked.forEach((ex, exIdx) => {
         result.push({
           ...ex,
-          id: 'circuit-' + r + '-' + ex.id,
-          baseId: ex.id,
+          id: 'circuit-' + r + '-' + (ex.baseId || ex.id) + '-' + exIdx,
+          baseId: ex.baseId || ex.id,
           round: r,
           totalRounds: rounds,
           exerciseIndex: exIdx,
@@ -280,12 +588,11 @@ function generateItemsFor(cfg){
           workSeconds: work,
           restSeconds: rest,
           duration: +(slotSec / 60).toFixed(2),
-          setsReps: `Round ${r}/${rounds}`,
+          setsReps: `Round ${r}/${rounds} · ${work}s work`,
           isCircuit: true,
           done: false
         });
       });
-      // Insert Drinks Break between rounds (not after final round)
       if(r < rounds){
         result.push(makeDrinksBreakItem(r, r + 1, drinksSec));
       }
@@ -293,14 +600,14 @@ function generateItemsFor(cfg){
     return result;
   } else {
     const totalSlots = picked.length;
-    const availSec = Math.max(60, (cfg.targetMinutes * 60) - warmupSec - cooldownSec);
+    const availSec = Math.max(60, (targetMins * 60) - warmupSec - cooldownSec);
     const slotSec = Math.floor(availSec / totalSlots);
     const { work, rest } = getTimingForSlot(slotSec, intensity);
 
     return picked.map((ex, exIdx) => ({
       ...ex,
       id: uid(),
-      baseId: ex.id,
+      baseId: ex.baseId || ex.id,
       exerciseIndex: exIdx,
       exerciseTotal: picked.length,
       workSeconds: work,
@@ -313,13 +620,21 @@ function generateItemsFor(cfg){
   }
 }
 
+function generateItemsFor(cfg){
+  const pool = poolFor(cfg.categories || []);
+  if(pool.length === 0) return [];
+  const picked = pickBalancedExercises(pool, cfg.targetCount);
+  return buildCoreSessionItems(picked, cfg);
+}
+
 /* ---------------- Session actions ---------------- */
 function generateSession(){
   const coreItems = generateItemsFor(session);
   if(coreItems.length === 0){ 
-    session.items = []; 
+    session.items = [];
+    saveSession();
     renderToday(); 
-    showToast('Nothing matches — check your gear or focus filters'); 
+    showToast('Nothing matches — check your gear, focus, or Spine-Safe filter'); 
     return; 
   }
   const fullSession = [];
@@ -331,6 +646,7 @@ function generateSession(){
     fullSession.push(makeCooldownItem(session.cooldownSeconds));
   }
   session.items = fullSession;
+  saveSession();
   renderToday();
 }
 
@@ -364,14 +680,24 @@ function rescaleIfNeeded(){
       workSeconds: work,
       restSeconds: rest,
       duration: +(slotSec / 60).toFixed(2),
-      setsReps: item.isCircuit ? `Round ${item.round}/${item.totalRounds}` : `${work}s work / ${rest}s rest`
+      setsReps: item.isCircuit ? `Round ${item.round}/${item.totalRounds} · ${work}s work` : `${work}s work / ${rest}s rest`
     };
   });
+  saveSession();
 }
 
-function swapExercise(index){
+function findReplacementCandidate(current){
+  const usedBaseIds = new Set(session.items.map(i => i.baseId || i.id));
+  const sameCat = exercises.filter(e => e.category === current.category && equipmentOk(e) && !usedBaseIds.has(e.id));
+  if(sameCat.length > 0) return sameCat[Math.floor(Math.random() * sameCat.length)];
+  const anyCat = exercises.filter(e => equipmentOk(e) && !usedBaseIds.has(e.id));
+  if(anyCat.length > 0) return anyCat[Math.floor(Math.random() * anyCat.length)];
+  return null;
+}
+
+function swapExercise(index, renderAfter = true){
   const current = session.items[index];
-  if(!current || current.isDrinksBreak) return;
+  if(!current || current.isDrinksBreak) return null;
 
   if(current.isWarmup){
     const altWarmups = [
@@ -383,37 +709,37 @@ function swapExercise(index){
     const next = altWarmups[(currIdx + 1) % altWarmups.length];
     current.name = next.name;
     current.pattern = next.pattern;
-    renderToday();
-    return;
+    saveSession();
+    if(renderAfter) renderToday();
+    return current;
   }
   if(current.isCooldown){
     const altCooldowns = [
+      { name: 'Warm-Down: Full-Body Stretch', pattern: 'hamstring' },
       { name: 'Warm-Down: Cat-Cow Flow', pattern: 'catcow' },
       { name: "Warm-Down: Child's Pose & Breathing", pattern: 'childspose' },
-      { name: 'Warm-Down: Seated Hamstring Stretch', pattern: 'hamstring' },
       { name: 'Warm-Down: Cobra & Spinal Extension', pattern: 'cobra' }
     ];
     const currIdx = altCooldowns.findIndex(c => c.pattern === current.pattern);
     const next = altCooldowns[(currIdx + 1) % altCooldowns.length];
     current.name = next.name;
     current.pattern = next.pattern;
-    renderToday();
-    return;
+    saveSession();
+    if(renderAfter) renderToday();
+    return current;
   }
 
-  const usedBaseIds = new Set(session.items.map(i => i.baseId || i.id));
-  const candidates = exercises.filter(e => e.category === current.category && equipmentOk(e) && !usedBaseIds.has(e.id));
-  if(candidates.length === 0){ 
+  const replacement = findReplacementCandidate(current);
+  if(!replacement){ 
     showToast('No alternate exercise available for your gear'); 
-    return; 
+    return null; 
   }
-  const replacement = candidates[Math.floor(Math.random() * candidates.length)];
 
   if(current.isCircuit){
-    // Swap all instances of this base exercise across all rounds
     const oldBaseId = current.baseId;
     session.items.forEach(item => {
       if(item.baseId === oldBaseId && !item.isDrinksBreak){
+        item.id = 'circuit-' + item.round + '-' + replacement.id + '-' + (item.exerciseIndex || 0);
         item.baseId = replacement.id;
         item.name = replacement.name;
         item.category = replacement.category;
@@ -424,10 +750,20 @@ function swapExercise(index){
       }
     });
   } else {
-    session.items[index] = { ...replacement, id: uid(), baseId: replacement.id, done: false };
+    session.items[index] = {
+      ...replacement,
+      id: uid(),
+      baseId: replacement.id,
+      workSeconds: current.workSeconds,
+      restSeconds: current.restSeconds,
+      duration: current.duration,
+      setsReps: current.setsReps,
+      done: false
+    };
   }
   rescaleIfNeeded();
-  renderToday();
+  if(renderAfter) renderToday();
+  return session.items[index];
 }
 
 function removeSessionItem(index){
@@ -438,11 +774,11 @@ function removeSessionItem(index){
     session.items.splice(index, 1);
   } else if(current.isCircuit && current.baseId){
     session.items = session.items.filter(i => i.baseId !== current.baseId);
-    session.targetCount = Math.max(2, session.targetCount - 1);
+    session.targetCount = Math.max(2, session.items.filter(i => i.round === 1 && !i.isDrinksBreak).length || (session.targetCount - 1));
   } else {
     session.items.splice(index, 1);
     if(!current.isWarmup && !current.isCooldown){
-      session.targetCount = Math.max(2, session.targetCount - 1);
+      session.targetCount = Math.max(2, session.items.filter(i => !i.isWarmup && !i.isCooldown && !i.isDrinksBreak).length || (session.targetCount - 1));
     }
   }
   rescaleIfNeeded();
@@ -456,21 +792,37 @@ function addToSession(exId){
   if(session.circuit){
     const rounds = Math.min(3, Math.max(1, session.circuitRounds || 2));
     const cooldownItem = session.items.find(i => i.isCooldown);
-    session.items = session.items.filter(i => !i.isCooldown);
+    let items = session.items.filter(i => !i.isCooldown);
 
+    // Insert the new exercise at the end of each round, right before its Drinks Break
     for(let r = 1; r <= rounds; r++){
-      session.items.push({
+      const roundMoves = items.filter(i => i.isCircuit && i.round === r && !i.isDrinksBreak);
+      const newItem = {
         ...ex,
-        id: 'circuit-' + r + '-' + ex.id,
+        id: 'circuit-' + r + '-' + ex.id + '-' + roundMoves.length,
         baseId: ex.id,
         round: r,
         totalRounds: rounds,
+        exerciseIndex: roundMoves.length,
+        exerciseTotal: roundMoves.length + 1,
         setsReps: `Round ${r}/${rounds}`,
         isCircuit: true,
         done: false
-      });
+      };
+      const drinksIdx = items.findIndex(i => i.isDrinksBreak && i.roundJustCompleted === r);
+      if(drinksIdx !== -1){
+        items.splice(drinksIdx, 0, newItem);
+      } else {
+        const lastInRound = items.reduce((acc, it, idx) => (it.isCircuit && it.round === r ? idx : acc), -1);
+        if(lastInRound !== -1) items.splice(lastInRound + 1, 0, newItem);
+        else items.push(newItem);
+      }
+      // Refresh exerciseTotal for that round
+      const updatedCount = items.filter(i => i.isCircuit && i.round === r && !i.isDrinksBreak).length;
+      items.forEach(i => { if(i.isCircuit && i.round === r) i.exerciseTotal = updatedCount; });
     }
-    if(cooldownItem) session.items.push(cooldownItem);
+    if(cooldownItem) items.push(cooldownItem);
+    session.items = items;
     session.targetCount++;
   } else {
     const cooldownItem = session.items.find(i => i.isCooldown);
@@ -498,6 +850,7 @@ function addRandomToSession(){
 
 function toggleDone(index){ 
   session.items[index].done = !session.items[index].done; 
+  saveSession();
   renderToday(); 
 }
 
@@ -509,16 +862,28 @@ async function finishSession(){
     id: uid(), 
     date: new Date().toISOString(),
     targetMinutes: session.targetMinutes, 
-    actualMinutes: Math.round(actual),
+    actualMinutes: Math.max(1, Math.round(actual)),
     categories: [...session.categories],
     circuit: session.circuit,
+    circuitRounds: session.circuitRounds,
     intensity: session.intensity,
     completedCount: completed, 
     totalCount: session.items.length,
-    exercises: session.items.map(e=>({name:e.name, category:e.category, duration:e.duration, setsReps:e.setsReps, done:e.done}))
+    exercises: session.items.map(e=>({
+      baseId: e.baseId || null,
+      name: e.name,
+      category: e.category,
+      duration: e.duration,
+      setsReps: e.setsReps,
+      isWarmup: !!e.isWarmup,
+      isCooldown: !!e.isCooldown,
+      isDrinksBreak: !!e.isDrinksBreak,
+      done: e.done
+    }))
   });
   await saveHistory();
   session.items = [];
+  saveSession();
   renderToday(); renderHistory();
   showToast('Session logged');
   setView('history');
@@ -526,19 +891,26 @@ async function finishSession(){
 
 async function saveCurrentAsProfile(){
   if(session.items.length === 0){ showToast('Generate a session first'); return; }
-  const name = prompt('Name this profile:', '');
+  const name = await showPromptModal('Save Profile', 'Name this workout profile to re-run anytime:', 'e.g. Morning Circuit');
   if(!name || !name.trim()) return;
+  const coreIds = [];
+  const seenRound = session.circuit ? 1 : null;
+  session.items.forEach(i => {
+    if(i.isWarmup || i.isCooldown || i.isDrinksBreak) return;
+    if(seenRound && i.round && i.round !== seenRound) return;
+    coreIds.push(i.baseId || i.id);
+  });
   profiles.push({
     id: uid(), 
     name: name.trim(), 
     mode: 'fixed',
     targetMinutes: session.targetMinutes,
-    targetCount: session.targetCount,
+    targetCount: coreIds.length || session.targetCount,
     intensity: session.intensity,
     circuit: session.circuit,
     circuitRounds: session.circuitRounds,
     categories: [...session.categories],
-    exerciseIds: session.items.filter(i=>!i.isWarmup && !i.isCooldown && !i.isDrinksBreak).map(e=>e.baseId || e.id)
+    exerciseIds: coreIds
   });
   await saveProfiles();
   renderProfiles();
@@ -550,82 +922,26 @@ function runProfile(id){
   const p = profiles.find(x=>x.id===id);
   if(!p) return;
   session.targetMinutes = p.targetMinutes || 20;
-  session.targetCount = p.targetCount || 6;
   session.intensity = p.intensity || 'balanced';
   session.circuit = !!p.circuit;
-  session.circuitRounds = p.circuitRounds || 3;
-  session.categories = [...(p.categories || [])];
+  session.circuitRounds = Math.min(3, Math.max(1, p.circuitRounds || 3));
+  session.categories = [...(p.categories || [])].filter(c => c !== 'yoga');
 
   if(p.mode === 'fixed'){
-    const uniqueIds = [...new Set(p.exerciseIds || [])];
-    const picked = uniqueIds.map(id => exercises.find(e => e.id === id)).filter(Boolean);
+    const picked = (p.exerciseIds || []).map(eid => exercises.find(e => e.id === eid)).filter(Boolean);
     if(picked.length === 0){
       showToast('Exercises in this profile could not be found');
       return;
     }
-    const warmupSec = session.warmup ? (session.warmupSeconds + 10) : 0;
-    const cooldownSec = session.cooldown ? session.cooldownSeconds : 0;
-    const intensity = session.intensity || 'balanced';
-
+    session.targetCount = picked.length;
     const fullSession = [];
     if(session.warmup) fullSession.push(makeWarmupItem(session.warmupSeconds));
-
-    if(session.circuit){
-      const rounds = session.circuitRounds || 3;
-      const drinksSec = getDrinksBreakSeconds(intensity);
-      const totalDrinksTime = (rounds > 1) ? ((rounds - 1) * drinksSec) : 0;
-      const availSec = Math.max(60, (session.targetMinutes * 60) - warmupSec - cooldownSec - totalDrinksTime);
-      const totalSlots = picked.length * rounds;
-      const slotSec = Math.floor(availSec / totalSlots);
-      const { work, rest } = getTimingForSlot(slotSec, intensity);
-
-      for(let r = 1; r <= rounds; r++){
-        picked.forEach((ex, exIdx) => {
-          fullSession.push({
-            ...ex,
-            id: 'circuit-' + r + '-' + ex.id,
-            baseId: ex.id,
-            round: r,
-            totalRounds: rounds,
-            exerciseIndex: exIdx,
-            exerciseTotal: picked.length,
-            workSeconds: work,
-            restSeconds: rest,
-            duration: +(slotSec / 60).toFixed(2),
-            setsReps: `Round ${r}/${rounds}`,
-            isCircuit: true,
-            done: false
-          });
-        });
-        if(r < rounds){
-          fullSession.push(makeDrinksBreakItem(r, r + 1, drinksSec));
-        }
-      }
-    } else {
-      const availSec = Math.max(60, (session.targetMinutes * 60) - warmupSec - cooldownSec);
-      const slotSec = Math.floor(availSec / picked.length);
-      const { work, rest } = getTimingForSlot(slotSec, intensity);
-
-      picked.forEach((ex, exIdx) => {
-        fullSession.push({
-          ...ex,
-          id: uid(),
-          baseId: ex.id,
-          exerciseIndex: exIdx,
-          exerciseTotal: picked.length,
-          workSeconds: work,
-          restSeconds: rest,
-          duration: +(slotSec / 60).toFixed(2),
-          setsReps: `${work}s work / ${rest}s rest`,
-          isCircuit: false,
-          done: false
-        });
-      });
-    }
-
+    fullSession.push(...buildCoreSessionItems(picked, session));
     if(session.cooldown) fullSession.push(makeCooldownItem(session.cooldownSeconds));
     session.items = fullSession;
+    saveSession();
   } else {
+    session.targetCount = p.targetCount || 6;
     generateSession();
   }
   renderToday();
@@ -633,7 +949,8 @@ function runProfile(id){
 }
 
 async function deleteProfile(id){
-  if(!confirm('Delete this profile?')) return;
+  const ok = await showConfirmModal('Delete Profile', 'Remove this saved workout profile?', 'Delete', true);
+  if(!ok) return;
   profiles = profiles.filter(p=>p.id!==id);
   await saveProfiles();
   renderProfiles();
@@ -699,6 +1016,7 @@ async function saveProfileForm(){
   };
   if(editingProfileId){
     const p = profiles.find(x=>x.id===editingProfileId);
+    if(p && p.note && !data.note) data.note = p.note;
     Object.assign(p, data);
     showToast('Profile updated');
   }else{
@@ -857,19 +1175,19 @@ function renderToday(){
       <span class="summary-dot"></span>
       <span id="sumIntensity">${session.intensity.toUpperCase()}</span>
     </div>
-    <button type="button" class="btn-generate-pill" id="genBtn">⚡ Generate Workout</button>
+    <button type="button" class="btn-generate-pill" id="genBtn">${UI_ICONS.generate}<span>Generate Workout</span></button>
     <div style="text-align:center; margin:8px 0 4px;">
       <button type="button" class="btn-link-builder" id="openBuilderLink">Or build custom routine &rarr;</button>
     </div>
 
-    <!-- 6. Generated Workout + Start Workout Execution Button (Energetic Coral/Orange) -->
+    <!-- 6. Generated Workout + Start Workout Execution Button -->
     ${session.items.length > 0 ? `
       <div class="session-summary-card">
         <div class="session-summary-title">Today's Workout</div>
         <div class="session-summary-meta">${Math.round(totalDuration)} MIN · ${coreCount} MOVES</div>
       </div>
       <div id="sessionList"></div>
-      <button type="button" class="btn-start-pill" id="startWorkoutBtn" style="margin-top:14px;">▶ Start Workout</button>
+      <button type="button" class="btn-start-pill" id="startWorkoutBtn" style="margin-top:14px;">${UI_ICONS.play}<span>Start Workout</span></button>
       <button type="button" class="btn-ghost-pill" id="addRandomBtn">+ Add Exercise</button>
       <button type="button" class="btn-ghost-pill" id="finishBtn">Finish &amp; Log Session</button>
       <button type="button" class="btn-ghost-pill" id="saveProfileBtn">Save As Profile</button>
@@ -880,7 +1198,7 @@ function renderToday(){
     `}
   `;
 
-  // Render Workout List Items (Minimalist: Stick Figure + Name + Swap + Check)
+  // Render Workout List Items (Figure + Name/Meta + Cue Tap + Swap + Remove + Check)
   if(session.items.length > 0){
     const list = document.getElementById('sessionList');
     if(list){
@@ -895,20 +1213,32 @@ function renderToday(){
         if(e.isDrinksBreak){
           return `
             <div class="drinks-break-row">
-              <span class="drinks-break-icon">💧</span>
+              <span class="drinks-break-icon">${UI_ICONS.droplet}</span>
               <div class="drinks-break-text">Drinks Break · ${e.workSeconds}s</div>
-              <div class="check-circle-clean ${e.done ? 'done' : ''}" data-toggle="${i}" style="margin-left:auto;">✓</div>
+              <button type="button" class="check-circle-clean ${e.done ? 'done' : ''}" data-toggle="${i}" aria-label="Mark done" style="margin-left:auto;">✓</button>
             </div>
           `;
         }
 
+        const timeLabel = e.workSeconds ? `${e.workSeconds}s` : `${e.duration}m`;
+        const eqLabel = (e.equipment && e.equipment.length) ? e.equipment.join(', ') : 'Bodyweight';
+        const isMod = e.backClass === 'requires-mod';
         return roundBanner + `
           <div class="ex-row-clean">
             <div class="ex-fig-clean">${buildFigureSVG(patternForExercise(e), 'small mini')}</div>
-            <div class="ex-name-clean ${e.done ? 'done' : ''}">${escapeHtml(e.name)}</div>
+            <div class="ex-info-clean" data-cue="${i}" title="Tap for form & spine cues">
+              <div class="ex-name-clean ${e.done ? 'done' : ''}">${escapeHtml(e.name)}</div>
+              <div class="ex-sub-clean">
+                <span>${timeLabel}</span>
+                <span>·</span>
+                <span>${escapeHtml(eqLabel)}</span>
+                ${isMod ? `<span class="prep-preview-tag mod" style="padding:1px 6px; font-size:10px;">MOD</span>` : ''}
+              </div>
+            </div>
             <div class="ex-controls-clean">
-              <button type="button" class="btn-swap-clean" data-swap="${i}" title="Swap exercise">↻</button>
-              <div class="check-circle-clean ${e.done ? 'done' : ''}" data-toggle="${i}">✓</div>
+              <button type="button" class="btn-swap-clean" data-swap="${i}" title="Swap exercise" aria-label="Swap exercise">↻</button>
+              <button type="button" class="btn-del-clean" data-delitem="${i}" title="Remove exercise" aria-label="Remove exercise">✕</button>
+              <button type="button" class="check-circle-clean ${e.done ? 'done' : ''}" data-toggle="${i}" aria-label="Mark exercise done">✓</button>
             </div>
           </div>
         `;
@@ -999,8 +1329,18 @@ function renderToday(){
         session.categories.push(cat);
       }
       card.classList.toggle('active');
+      saveSession();
     });
   });
+
+  const updateSliderFill = (el) => {
+    if(!el) return;
+    const min = parseFloat(el.min) || 0;
+    const max = parseFloat(el.max) || 100;
+    const val = parseFloat(el.value) || 0;
+    const pct = Math.max(0, Math.min(100, ((val - min) / Math.max(1, max - min)) * 100));
+    el.style.setProperty('--pct', pct + '%');
+  };
 
   // 3. Time Slider & Steppers
   const onTimeChange = (isSliderInput = false) => {
@@ -1010,18 +1350,23 @@ function renderToday(){
     if(session.items.length > 0){
       if(wasCircuit !== session.circuit && !isSliderInput) generateSession();
       else rescaleIfNeeded();
+    } else {
+      saveSession();
     }
   };
   const timeSlider = document.getElementById('timeSlider');
   if(timeSlider){
+    updateSliderFill(timeSlider);
     timeSlider.addEventListener('input', (e) => {
       session.targetMinutes = parseInt(e.target.value, 10);
+      updateSliderFill(timeSlider);
       const valDisp = document.getElementById('timeValDisplay');
       if(valDisp) valDisp.textContent = session.targetMinutes;
       onTimeChange(true);
     });
     timeSlider.addEventListener('change', () => {
       if(session.items.length > 0 && autoCircuitTriggered) generateSession();
+      else saveSession();
     });
   }
   const timeDecBtn = document.getElementById('timeDecBtn');
@@ -1029,7 +1374,7 @@ function renderToday(){
     timeDecBtn.addEventListener('click', () => {
       session.targetMinutes = Math.max(minMins, session.targetMinutes - 1);
       const s = document.getElementById('timeSlider');
-      if(s) s.value = session.targetMinutes;
+      if(s) { s.value = session.targetMinutes; updateSliderFill(s); }
       const valDisp = document.getElementById('timeValDisplay');
       if(valDisp) valDisp.textContent = session.targetMinutes;
       onTimeChange(false);
@@ -1040,7 +1385,7 @@ function renderToday(){
     timeIncBtn.addEventListener('click', () => {
       session.targetMinutes = Math.min(maxMins, session.targetMinutes + 1);
       const s = document.getElementById('timeSlider');
-      if(s) s.value = session.targetMinutes;
+      if(s) { s.value = session.targetMinutes; updateSliderFill(s); }
       const valDisp = document.getElementById('timeValDisplay');
       if(valDisp) valDisp.textContent = session.targetMinutes;
       onTimeChange(false);
@@ -1050,8 +1395,10 @@ function renderToday(){
   // 4. Exercise Count Slider & Steppers
   const countSlider = document.getElementById('countSlider');
   if(countSlider){
+    updateSliderFill(countSlider);
     countSlider.addEventListener('input', (e) => {
       session.targetCount = parseInt(e.target.value, 10);
+      updateSliderFill(countSlider);
       const valDisp = document.getElementById('countValDisplay');
       if(valDisp) valDisp.textContent = session.targetCount;
       maybeAutoCircuit();
@@ -1059,6 +1406,7 @@ function renderToday(){
     });
     countSlider.addEventListener('change', () => {
       if(session.items.length > 0) generateSession();
+      else saveSession();
     });
   }
   const countDecBtn = document.getElementById('countDecBtn');
@@ -1066,12 +1414,13 @@ function renderToday(){
     countDecBtn.addEventListener('click', () => {
       session.targetCount = Math.max(minEx, session.targetCount - 1);
       const s = document.getElementById('countSlider');
-      if(s) s.value = session.targetCount;
+      if(s) { s.value = session.targetCount; updateSliderFill(s); }
       const valDisp = document.getElementById('countValDisplay');
       if(valDisp) valDisp.textContent = session.targetCount;
       maybeAutoCircuit();
       updateSummaryBar();
       if(session.items.length > 0) generateSession();
+      else saveSession();
     });
   }
   const countIncBtn = document.getElementById('countIncBtn');
@@ -1079,12 +1428,13 @@ function renderToday(){
     countIncBtn.addEventListener('click', () => {
       session.targetCount = Math.min(maxEx, session.targetCount + 1);
       const s = document.getElementById('countSlider');
-      if(s) s.value = session.targetCount;
+      if(s) { s.value = session.targetCount; updateSliderFill(s); }
       const valDisp = document.getElementById('countValDisplay');
       if(valDisp) valDisp.textContent = session.targetCount;
       maybeAutoCircuit();
       updateSummaryBar();
       if(session.items.length > 0) generateSession();
+      else saveSession();
     });
   }
 
@@ -1103,6 +1453,8 @@ function renderToday(){
       if(session.items.length > 0){
         if(wasCircuit !== session.circuit) generateSession();
         else rescaleIfNeeded();
+      } else {
+        saveSession();
       }
     });
   });
@@ -1117,6 +1469,7 @@ function renderToday(){
       syncCircuitUI();
       updateSummaryBar();
       if(session.items.length > 0) generateSession();
+      else saveSession();
     });
   }
   const resetAutoCircuitBtn = document.getElementById('resetAutoCircuitBtn');
@@ -1126,6 +1479,7 @@ function renderToday(){
       maybeAutoCircuit();
       updateSummaryBar();
       if(session.items.length > 0) generateSession();
+      else saveSession();
     });
   }
   root.querySelectorAll('#circuitRoundsChips .round-chip').forEach(chip => {
@@ -1135,16 +1489,18 @@ function renderToday(){
       syncCircuitUI();
       updateSummaryBar();
       if(session.items.length > 0) generateSession();
+      else saveSession();
     });
   });
 
-  // Discreet Warm-Up / Cool-Down
+  // Discreet Warm-Up / Cool-Down / Spine-Safe
   const warmupToggle = document.getElementById('warmupToggle');
   if(warmupToggle){
     warmupToggle.addEventListener('change', (e) => {
       session.warmup = e.target.checked;
       maybeAutoCircuit();
       if(session.items.length > 0) generateSession();
+      else saveSession();
     });
   }
   const cooldownToggle = document.getElementById('cooldownToggle');
@@ -1153,6 +1509,7 @@ function renderToday(){
       session.cooldown = e.target.checked;
       maybeAutoCircuit();
       if(session.items.length > 0) generateSession();
+      else saveSession();
     });
   }
 
@@ -1172,12 +1529,21 @@ function renderToday(){
   const startWorkoutBtn = document.getElementById('startWorkoutBtn');
   if(startWorkoutBtn) startWorkoutBtn.addEventListener('click', startWorkout);
 
-  // List row item interactions (check & swap)
+  // List row item interactions (cue, check, swap, remove)
+  root.querySelectorAll('[data-cue]').forEach(el => {
+    el.addEventListener('click', () => {
+      const item = session.items[parseInt(el.dataset.cue, 10)];
+      if(item) showExerciseCueModal(item);
+    });
+  });
   root.querySelectorAll('[data-toggle]').forEach(el => {
     el.addEventListener('click', () => toggleDone(parseInt(el.dataset.toggle, 10)));
   });
   root.querySelectorAll('[data-swap]').forEach(el => {
     el.addEventListener('click', () => swapExercise(parseInt(el.dataset.swap, 10)));
+  });
+  root.querySelectorAll('[data-delitem]').forEach(el => {
+    el.addEventListener('click', () => removeSessionItem(parseInt(el.dataset.delitem, 10)));
   });
 }
 
@@ -1513,7 +1879,8 @@ async function saveExerciseForm(){
 }
 
 async function deleteExercise(id){
-  if(!confirm('Remove this exercise from your library?')) return;
+  const ok = await showConfirmModal('Remove Exercise', 'Remove this exercise from your library?', 'Remove', true);
+  if(!ok) return;
   exercises = exercises.filter(e=>e.id!==id);
   await saveExercises();
   renderLibrary();
@@ -1534,7 +1901,7 @@ function renderProfiles(){
         const catText = (p.categories&&p.categories.length) ? p.categories.map(c=>CAT_LABEL[c]).join(', ') : 'All focuses';
         const exCount = p.mode==='fixed' ? (p.exerciseIds||[]).length + ' exercises' : 'Random selection';
         const circuitText = p.circuit ? ` · Circuit (${p.circuitRounds || 3} Rnds)` : '';
-        const intBadge = p.intensity === 'steady' ? '🟢 Steady' : p.intensity === 'hiit' ? '🔴 HIIT' : '🟡 Balanced';
+        const intBadge = p.intensity === 'steady' ? 'Steady' : p.intensity === 'hiit' ? 'HIIT' : 'Balanced';
         return `
         <div class="profile-card">
           <div class="profile-top">
@@ -1684,40 +2051,153 @@ function renderProfiles(){
 }
 
 /* ---------------- Render: History ---------------- */
-function renderHistory(){
-  const root = document.getElementById('view-history');
-  if(history.length===0){
-    root.innerHTML = `<div class="empty"><div class="glyph">&#9202;</div><p>No sessions logged yet.<br>Finish a workout to see your history here.</p></div>`;
+function exportAppBackup(){
+  const payload = {
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    exercises,
+    profiles,
+    history,
+    userEquipment
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `ontrack-backup-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast('Backup exported');
+}
+
+function importAppBackup(file){
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = async (ev) => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if(!data || typeof data !== 'object') throw new Error('Invalid file');
+      if(Array.isArray(data.exercises)) { exercises = data.exercises; await saveExercises(); }
+      if(Array.isArray(data.profiles)) { profiles = data.profiles; await saveProfiles(); }
+      if(Array.isArray(data.history)) { history = data.history; await saveHistory(); }
+      if(Array.isArray(data.userEquipment)) { userEquipment = data.userEquipment; await saveUserEquipment(); }
+      renderToday(); renderLibrary(); renderProfiles(); renderHistory();
+      showToast('Backup restored!');
+    } catch(err) {
+      showToast('Could not read backup file');
+    }
+  };
+  reader.readAsText(file);
+}
+
+function repeatHistorySession(id){
+  const h = history.find(x => x.id === id);
+  if(!h) return;
+  const coreNames = [];
+  const seen = new Set();
+  (h.exercises || []).forEach(item => {
+    if(item.isWarmup || item.isCooldown || item.isDrinksBreak) return;
+    if(item.name && item.name.startsWith('Warm-Up:') || item.name && item.name.startsWith('Warm-Down:') || item.name === 'Drinks Break & Catch Breath') return;
+    const key = item.baseId || item.name;
+    if(h.circuit && seen.has(key)) return;
+    seen.add(key);
+    const found = (item.baseId && exercises.find(e => e.id === item.baseId)) || exercises.find(e => e.name === item.name);
+    if(found) coreNames.push(found);
+  });
+  if(coreNames.length === 0){
+    showToast('Matching exercises no longer in library');
     return;
   }
-  root.innerHTML = history.map(h=>{
-    const d = new Date(h.date);
-    const dateStr = d.toLocaleDateString(undefined, {weekday:'short', month:'short', day:'numeric'});
-    const timeStr = d.toLocaleTimeString(undefined, {hour:'numeric', minute:'2-digit'});
-    const circuitTag = h.circuit ? ' · CIRCUIT' : '';
-    const intBadge = h.intensity === 'steady' ? ' · 🟢 STEADY' : h.intensity === 'hiit' ? ' · 🔴 HIIT' : ' · 🟡 BALANCED';
-    return `
-    <div class="hist-card">
-      <div class="hist-head" data-toggle-hist="${h.id}">
-        <div>
-          <div class="hist-date">${dateStr}</div>
-          <div class="hist-sub">${timeStr} &middot; ${h.actualMinutes} MIN &middot; ${h.completedCount}/${h.totalCount} DONE${intBadge}${circuitTag}</div>
-        </div>
-        <div style="display:flex; gap:6px; align-items:center;">
-          <button class="icon-btn" data-delhist="${h.id}" title="Delete">&#10005;</button>
-          <div class="icon-btn" style="border:none;">&#9662;</div>
-        </div>
+  session.targetMinutes = h.targetMinutes || 20;
+  session.intensity = h.intensity || 'balanced';
+  session.circuit = !!h.circuit;
+  session.circuitRounds = Math.min(3, Math.max(1, h.circuitRounds || 2));
+  session.targetCount = coreNames.length;
+  const full = [];
+  if(session.warmup) full.push(makeWarmupItem(session.warmupSeconds));
+  full.push(...buildCoreSessionItems(coreNames, session));
+  if(session.cooldown) full.push(makeCooldownItem(session.cooldownSeconds));
+  session.items = full;
+  saveSession();
+  renderToday();
+  setView('today');
+  showToast('Workout loaded into Today');
+}
+
+function renderHistory(){
+  const root = document.getElementById('view-history');
+  const totalSessions = history.length;
+  const totalMins = history.reduce((s, h) => s + (h.actualMinutes || 0), 0);
+  const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  const thisWeek = history.filter(h => new Date(h.date).getTime() >= weekAgo).length;
+
+  const statsAndBackup = `
+    <div class="hist-stats-grid">
+      <div class="hist-stat-card">
+        <div class="hist-stat-val">${totalSessions}</div>
+        <div class="hist-stat-lbl">Workouts</div>
       </div>
-      <div class="hist-body" id="hb-${h.id}">
-        ${h.exercises.map(e=>`
-          <div class="hist-ex ${e.done?'was-done':''}">
-            <span>${e.done?'&#10003; ':''}${escapeHtml(e.name)}</span>
-            <span>${e.duration} min</span>
+      <div class="hist-stat-card">
+        <div class="hist-stat-val">${totalMins}</div>
+        <div class="hist-stat-lbl">Total Min</div>
+      </div>
+      <div class="hist-stat-card">
+        <div class="hist-stat-val">${thisWeek}</div>
+        <div class="hist-stat-lbl">This Week</div>
+      </div>
+    </div>
+    <div class="hist-backup-row">
+      <button type="button" class="btn btn-ghost btn-sm" id="exportBackupBtn" style="gap:6px;">${UI_ICONS.exportIcon}<span>Export Data</span></button>
+      <button type="button" class="btn btn-ghost btn-sm" id="importBackupBtn" style="gap:6px;">${UI_ICONS.importIcon}<span>Restore Data</span></button>
+      <input type="file" id="importBackupInput" accept="application/json" style="display:none;">
+    </div>
+  `;
+
+  if(history.length===0){
+    root.innerHTML = statsAndBackup + `<div class="empty"><div class="glyph">&#9202;</div><p>No sessions logged yet.<br>Finish a workout to see your history here.</p></div>`;
+  } else {
+    root.innerHTML = statsAndBackup + history.map(h=>{
+      const d = new Date(h.date);
+      const dateStr = d.toLocaleDateString(undefined, {weekday:'short', month:'short', day:'numeric'});
+      const timeStr = d.toLocaleTimeString(undefined, {hour:'numeric', minute:'2-digit'});
+      const circuitTag = h.circuit ? ' · CIRCUIT' : '';
+      const intBadge = h.intensity === 'steady' ? ' · STEADY' : h.intensity === 'hiit' ? ' · HIIT' : ' · BALANCED';
+      return `
+      <div class="hist-card">
+        <div class="hist-head" data-toggle-hist="${h.id}">
+          <div>
+            <div class="hist-date">${dateStr}</div>
+            <div class="hist-sub">${timeStr} &middot; ${h.actualMinutes} MIN &middot; ${h.completedCount}/${h.totalCount} DONE${intBadge}${circuitTag}</div>
           </div>
-        `).join('')}
-      </div>
-    </div>`;
-  }).join('');
+          <div style="display:flex; gap:6px; align-items:center;">
+            <button type="button" class="icon-btn" data-delhist="${h.id}" title="Delete">&#10005;</button>
+            <div class="icon-btn" style="border:none;">&#9662;</div>
+          </div>
+        </div>
+        <div class="hist-body" id="hb-${h.id}">
+          ${h.exercises.map(e=>`
+            <div class="hist-ex ${e.done?'was-done':''}">
+              <span>${e.done?'&#10003; ':''}${escapeHtml(e.name)}</span>
+              <span>${e.duration} min</span>
+            </div>
+          `).join('')}
+          <button type="button" class="hist-repeat-btn" data-repeat="${h.id}">${UI_ICONS.swap}<span>Load &amp; Repeat Workout</span></button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  const expBtn = document.getElementById('exportBackupBtn');
+  if(expBtn) expBtn.addEventListener('click', exportAppBackup);
+  const impBtn = document.getElementById('importBackupBtn');
+  const impInput = document.getElementById('importBackupInput');
+  if(impBtn && impInput){
+    impBtn.addEventListener('click', () => impInput.click());
+    impInput.addEventListener('change', (e) => {
+      if(e.target.files && e.target.files[0]) importAppBackup(e.target.files[0]);
+      e.target.value = '';
+    });
+  }
 
   root.querySelectorAll('[data-toggle-hist]').forEach(el=>{
     el.addEventListener('click', ()=>{
@@ -1730,17 +2210,38 @@ function renderHistory(){
       deleteHistoryEntry(el.dataset.delhist);
     });
   });
+  root.querySelectorAll('[data-repeat]').forEach(el=>{
+    el.addEventListener('click', (ev)=>{
+      ev.stopPropagation();
+      repeatHistorySession(el.dataset.repeat);
+    });
+  });
 }
 async function deleteHistoryEntry(id){
-  if(!confirm('Delete this logged session?')) return;
+  const ok = await showConfirmModal('Delete Log Entry', 'Delete this logged workout session?', 'Delete', true);
+  if(!ok) return;
   history = history.filter(h=>h.id!==id);
   await saveHistory();
   renderHistory();
 }
 
-/* ---------------- Workout Player (Timer + Voice + Drinks Break + Circuit) ---------------- */
-const PREP_SECONDS = 3;
-let player = { active:false, index:0, phase:'idle', remaining:0, paused:false, timerId:null, selectedStretchKey:'hamstring' };
+/* ---------------- Workout Player (Wall-Clock Timer + Voice + Swap + Preview) ---------------- */
+const PREP_SECONDS = 5;
+let player = {
+  active: false,
+  index: 0,
+  phase: 'idle',
+  remaining: 0,
+  totalPhaseSec: 0,
+  endMs: 0,
+  paused: false,
+  pausedRemainingMs: 0,
+  timerId: null,
+  rafId: null,
+  selectedStretchKey: COOLDOWN_STRETCHES[0].key,
+  visitedStretches: new Set(),
+  lastSpokenSec: null
+};
 let lastIllustrationKey = '';
 
 function fmtClock(totalSeconds){
@@ -1751,9 +2252,16 @@ function fmtClock(totalSeconds){
 function startWorkout(){
   if(session.items.length===0){ showToast('Generate a session first'); return; }
   session.items.forEach(e=> e.done=false);
-  player.active = true; player.index = 0; player.paused = false;
+  saveSession();
+  player.active = true;
+  player.index = 0;
+  player.paused = false;
+  player.pausedRemainingMs = 0;
   player.selectedStretchKey = COOLDOWN_STRETCHES[0].key;
+  player.visitedStretches = new Set([COOLDOWN_STRETCHES[0].key]);
+  player.lastSpokenSec = null;
   lastIllustrationKey = '';
+  syncAudioButtonsUI();
   requestScreenWakeLock();
   playBeep(880, 0.15);
   document.getElementById('playerOverlay').classList.add('show');
@@ -1761,7 +2269,9 @@ function startWorkout(){
 }
 
 function closePlayerOverlay(){
-  clearTimeout(player.timerId);
+  clearInterval(player.timerId);
+  player.timerId = null;
+  stopRingLoop();
   try{ window.speechSynthesis.cancel(); }catch(e){}
   releaseScreenWakeLock();
   player.active = false;
@@ -1771,11 +2281,13 @@ function closePlayerOverlay(){
   }
   const ill = document.getElementById('pIllustration');
   if(ill) ill.classList.remove('rest-mode');
+  saveSession();
   renderToday();
 }
 
-function endWorkoutEarly(){
-  if(!confirm('End this workout now?')) return;
+async function endWorkoutEarly(){
+  const ok = await showConfirmModal('End Workout', 'End this workout session now?', 'End Workout', true);
+  if(!ok) return;
   closePlayerOverlay();
 }
 
@@ -1784,119 +2296,189 @@ async function finishAndClosePlayer(){
   await finishSession();
 }
 
+function updateRingProgress(){
+  const ringFg = document.getElementById('pTimerRingFg');
+  if(!ringFg || player.phase === 'done') return;
+  const totalMs = Math.max(1000, (player.totalPhaseSec || 1) * 1000);
+  const msLeft = player.paused
+    ? Math.max(0, player.pausedRemainingMs)
+    : Math.max(0, player.endMs - Date.now());
+  const frac = Math.max(0, Math.min(1, msLeft / totalMs));
+  ringFg.style.strokeDasharray = String(RING_CIRCUMFERENCE.toFixed(2));
+  ringFg.style.strokeDashoffset = String((RING_CIRCUMFERENCE * (1 - frac)).toFixed(2));
+}
+
+function stopRingLoop(){
+  if(player.rafId && typeof cancelAnimationFrame === 'function'){
+    cancelAnimationFrame(player.rafId);
+  }
+  player.rafId = null;
+}
+
+function startRingLoop(){
+  stopRingLoop();
+  if(typeof requestAnimationFrame !== 'function') return;
+  const step = () => {
+    if(!player.active || player.paused || player.phase === 'done') return;
+    updateRingProgress();
+    player.rafId = requestAnimationFrame(step);
+  };
+  player.rafId = requestAnimationFrame(step);
+}
+
+function startCountdownLoop(){
+  clearInterval(player.timerId);
+  player.timerId = setInterval(playerTick, 200);
+  startRingLoop();
+}
+
 function beginPrep(){
   if(!player.active) return;
   const ex = session.items[player.index];
+  player.lastSpokenSec = null;
 
   if(ex.isDrinksBreak){
-    player.phase = 'work'; // Drinks break begins immediately as active countdown
-    player.remaining = ex.workSeconds || 45;
-    speak(`Drinks break! Round ${ex.roundJustCompleted} complete. Grab some water and reset for Round ${ex.nextRound}.`);
-    renderPlayer();
-    clearTimeout(player.timerId);
-    player.timerId = setTimeout(workTick, 1000);
+    const dur = ex.workSeconds || 45;
+    player.phase = 'work';
+    player.totalPhaseSec = dur;
+    player.remaining = dur;
+    player.endMs = Date.now() + dur * 1000;
+    speak(`Drinks break, Round ${ex.roundJustCompleted} complete. Take a sip of water.`);
+    renderPlayerState();
+    updatePlayerClock();
+    startCountdownLoop();
     return;
   }
 
+  const prepSec = player.index === 0 ? PREP_SECONDS : (ex.restSeconds || PREP_SECONDS);
   player.phase = 'prep';
-  player.remaining = ex.restSeconds || PREP_SECONDS;
+  player.totalPhaseSec = prepSec;
+  player.remaining = prepSec;
+  player.endMs = Date.now() + prepSec * 1000;
 
   if(ex.isCircuit && ex.exerciseIndex === 0 && ex.round > 1){
-    speak(`Round ${ex.round}. First up: ${ex.name}`);
+    speak(`Round ${ex.round}. First up, ${ex.name}`);
+  } else if(player.index === 0){
+    speak(`First up, ${ex.name}`);
   } else {
-    speak((player.index===0 ? 'First up: ' : 'Next up: ') + ex.name);
+    speak(`Rest. Next up, ${ex.name}`);
   }
 
-  renderPlayer();
-  clearTimeout(player.timerId);
-  player.timerId = setTimeout(prepTick, 1400);
-}
-
-function prepTick(){
-  if(!player.active) return;
-  if(player.paused){ player.timerId = setTimeout(prepTick, 300); return; }
-  if(player.remaining > 0){
-    if(player.remaining <= 3){
-      speak(String(player.remaining));
-      playBeep(750, 0.12);
-      vibrateDevice([60]);
-    }
-    renderPlayer();
-    player.remaining--;
-    player.timerId = setTimeout(prepTick, 1000);
-  }else{
-    speak('Go!');
-    playBeep(1100, 0.25, 'triangle');
-    vibrateDevice([200]);
-    beginWork();
-  }
+  renderPlayerState();
+  updatePlayerClock();
+  startCountdownLoop();
 }
 
 function beginWork(){
   if(!player.active) return;
-  player.phase = 'work';
   const ex = session.items[player.index];
-  player.remaining = ex.workSeconds || (Math.max(ex.duration,1) * 60);
-  renderPlayer();
-  clearTimeout(player.timerId);
-  player.timerId = setTimeout(workTick, 1000);
+  const dur = ex.workSeconds || (Math.max(ex.duration, 1) * 60);
+  player.phase = 'work';
+  player.totalPhaseSec = dur;
+  player.remaining = dur;
+  player.endMs = Date.now() + dur * 1000;
+  player.lastSpokenSec = null;
+
+  if(ex.isCooldown){
+    player.visitedStretches = new Set([player.selectedStretchKey]);
+    speak('Warm-down stretch. Pick 4 to 6 full-body stretches, holding each for 20 to 30 seconds.');
+  }
+
+  renderPlayerState();
+  updatePlayerClock();
+  startCountdownLoop();
 }
 
-function workTick(){
-  if(!player.active) return;
-  if(player.paused){ player.timerId = setTimeout(workTick, 300); return; }
+function playerTick(){
+  if(!player.active || player.paused) return;
+  const secLeft = Math.max(0, Math.ceil((player.endMs - Date.now()) / 1000));
+  if(secLeft === player.remaining) return;
+
+  player.remaining = secLeft;
+  updatePlayerClock();
+
   const ex = session.items[player.index];
-  const totalWork = ex.workSeconds || (Math.max(ex.duration,1) * 60);
+  if(!ex) return;
 
-  if(player.remaining > 0){
-    if(ex.isDrinksBreak){
-      // Special voice and chime alerts during Drinks Break
-      if(player.remaining === 10){
-        speak(`10 seconds. Get ready for Round ${ex.nextRound}`);
-        playBeep(920, 0.18);
-        vibrateDevice([100, 50, 100]);
-      } else if(player.remaining <= 3){
-        speak(String(player.remaining));
-        playBeep(800, 0.12);
-        vibrateDevice([60]);
-      }
-    } else {
-      // Standard exercise mid-set cues
-      const halfway = Math.floor(totalWork / 2);
-      if(!ex.isCooldown && totalWork >= 20 && player.remaining === halfway){
-        speak('Halfway through');
-        playBeep(880, 0.14, 'sine');
-        vibrateDevice([90, 50, 90]);
-      }else if(player.remaining === 30 && totalWork >= 45 && halfway !== 30){
-        speak('30 seconds left');
-        playBeep(880, 0.18);
-        vibrateDevice([100, 50, 100]);
-      }else if(player.remaining === 15 && totalWork >= 60 && halfway !== 15){
-        speak('15 seconds');
-        playBeep(880, 0.12);
-        vibrateDevice([80]);
-      }else if(player.remaining === 10){
-        playBeep(920, 0.15);
-        vibrateDevice([80]);
-      }else if(player.remaining <= 3){
-        speak(String(player.remaining));
-        playBeep(800, 0.12);
-        vibrateDevice([60]);
-      }
+  if(player.phase === 'prep'){
+    if(secLeft === 0){
+      speak('Go');
+      playBeep(1100, 0.25, 'triangle');
+      vibrateDevice([200]);
+      beginWork();
+      return;
     }
+    if(secLeft === 10 && player.totalPhaseSec >= 20){
+      speak('Ten seconds');
+      playBeep(900, 0.14);
+      vibrateDevice([70]);
+    } else if(secLeft <= 3 && secLeft >= 1){
+      speak(String(secLeft));
+      playBeep(750, 0.12);
+      vibrateDevice([60]);
+    }
+    return;
+  }
 
-    renderPlayer();
-    player.remaining--;
-    player.timerId = setTimeout(workTick, 1000);
-  }else{
+  // Work / Drinks Break / Cooldown phase
+  if(secLeft === 0){
     playBeep(1150, 0.3, 'triangle');
     vibrateDevice([250, 80, 250]);
     finishCurrentExercise();
+    return;
+  }
+
+  const totalWork = player.totalPhaseSec || ex.workSeconds || 30;
+  if(ex.isDrinksBreak){
+    if(secLeft === 10){
+      speak(`Ten seconds, get ready for Round ${ex.nextRound}`);
+      playBeep(920, 0.18);
+      vibrateDevice([100, 50, 100]);
+    } else if(secLeft <= 3){
+      speak(String(secLeft));
+      playBeep(800, 0.12);
+      vibrateDevice([60]);
+    }
+  } else if(ex.isCooldown){
+    const elapsed = totalWork - secLeft;
+    if(secLeft === 10){
+      speak('Ten seconds');
+      playBeep(880, 0.14);
+    } else if(secLeft <= 3){
+      speak(String(secLeft));
+      playBeep(780, 0.11);
+    } else if(elapsed > 0 && elapsed % 25 === 0 && secLeft >= 18){
+      playBeep(660, 0.12, 'sine');
+      speak('Switch stretch whenever you are ready');
+    }
+  } else {
+    const halfway = Math.floor(totalWork / 2);
+    const isUnilateral = /\/side|each way/i.test(ex.setsReps || '');
+    if(totalWork >= 20 && secLeft === halfway){
+      speak(isUnilateral ? 'Halfway, switch sides' : 'Halfway through');
+      playBeep(880, 0.14, 'sine');
+      vibrateDevice([90, 50, 90]);
+    } else if(secLeft === 30 && totalWork >= 45 && halfway !== 30){
+      speak('Thirty seconds left');
+      playBeep(880, 0.18);
+      vibrateDevice([100, 50, 100]);
+    } else if(secLeft === 10 && totalWork >= 15){
+      speak('Ten seconds');
+      playBeep(920, 0.16);
+      vibrateDevice([90]);
+    } else if(secLeft <= 3){
+      speak(String(secLeft));
+      playBeep(800, 0.12);
+      vibrateDevice([60]);
+    }
   }
 }
 
 function finishCurrentExercise(){
+  clearInterval(player.timerId);
+  stopRingLoop();
   session.items[player.index].done = true;
+  saveSession();
   if(player.index < session.items.length - 1){
     player.index++;
     beginPrep();
@@ -1906,7 +2488,8 @@ function finishCurrentExercise(){
 }
 
 function skipExercise(){
-  clearTimeout(player.timerId);
+  clearInterval(player.timerId);
+  stopRingLoop();
   if(player.index < session.items.length - 1){
     player.index++;
     beginPrep();
@@ -1915,24 +2498,100 @@ function skipExercise(){
   }
 }
 
+function swapInPlayer(){
+  if(!player.active) return;
+  const current = session.items[player.index];
+  if(!current || current.isDrinksBreak || current.isCooldown) return;
+
+  const swapped = swapExercise(player.index, false);
+  if(!swapped) return;
+
+  const updated = session.items[player.index];
+  lastIllustrationKey = '';
+  player.paused = false;
+  showToast('Switched to ' + updated.name);
+  speak('Switched to ' + updated.name);
+
+  if(player.phase === 'prep'){
+    const prepSec = player.index === 0 ? PREP_SECONDS : (updated.restSeconds || PREP_SECONDS);
+    player.totalPhaseSec = prepSec;
+    player.remaining = prepSec;
+    player.endMs = Date.now() + prepSec * 1000;
+  } else {
+    const dur = updated.workSeconds || (Math.max(updated.duration, 1) * 60);
+    player.totalPhaseSec = dur;
+    player.remaining = dur;
+    player.endMs = Date.now() + dur * 1000;
+  }
+  renderPlayerState();
+  updatePlayerClock();
+  startCountdownLoop();
+}
+
 function togglePause(){
+  if(!player.active || player.phase === 'done') return;
   player.paused = !player.paused;
-  if(player.paused){ try{ window.speechSynthesis.cancel(); }catch(e){} }
-  else if(player.phase==='prep'){ speak('Resuming'); }
-  renderPlayer();
+  if(player.paused){
+    player.pausedRemainingMs = Math.max(0, player.endMs - Date.now());
+    stopRingLoop();
+    try{ window.speechSynthesis.cancel(); }catch(e){}
+  } else {
+    player.endMs = Date.now() + (player.pausedRemainingMs || (player.remaining * 1000));
+    startRingLoop();
+    if(player.phase === 'prep') speak('Resuming');
+  }
+  renderPlayerState();
 }
 
 function completeWorkout(){
   player.phase = 'done';
-  clearTimeout(player.timerId);
+  clearInterval(player.timerId);
+  player.timerId = null;
+  stopRingLoop();
   releaseScreenWakeLock();
-  speak('Workout complete. Fantastic job!');
+  speak('Workout complete. Well done.');
   playBeep(1200, 0.4, 'sine');
   vibrateDevice([150, 80, 150, 80, 300]);
-  renderPlayer();
+  renderPlayerState();
 }
 
-function renderPlayer(){
+const RING_CIRCUMFERENCE = 2 * Math.PI * 74;
+
+function updatePlayerClock(){
+  const timerLabel = document.getElementById('pTimerLabel');
+  const ringSub = document.getElementById('pTimerSub');
+  if(!timerLabel || player.phase === 'done') return;
+  const ex = session.items[player.index];
+  if(!ex) return;
+  if(player.phase === 'prep'){
+    timerLabel.className = 'player-timer prep';
+    timerLabel.textContent = player.remaining > 0 ? player.remaining : 'GO';
+    if(ringSub) ringSub.textContent = player.index === 0 ? 'get ready' : 'rest';
+  } else if(ex.isDrinksBreak){
+    timerLabel.className = 'player-timer prep';
+    timerLabel.textContent = fmtClock(player.remaining);
+    if(ringSub) ringSub.textContent = 'hydrate';
+  } else {
+    timerLabel.className = 'player-timer work';
+    timerLabel.textContent = fmtClock(player.remaining);
+    if(ringSub) ringSub.textContent = ex.isCooldown ? 'stretch' : `${player.totalPhaseSec || ex.workSeconds || 30}s set`;
+  }
+  updateRingProgress();
+}
+
+function buildPrepPreviewHTML(targetEx){
+  if(!targetEx) return '';
+  return `
+    <div class="prep-preview-card">
+      <div class="prep-preview-fig">${buildFigureSVG(patternForExercise(targetEx), 'mini')}</div>
+      <div class="prep-preview-info">
+        <div class="prep-preview-name"><span class="next-prefix">NEXT:</span> ${escapeHtml(targetEx.name)}</div>
+      </div>
+    </div>
+  `;
+}
+
+function renderPlayerState(){
   const ex = session.items[player.index];
   const overlay = document.getElementById('playerOverlay');
   const illustrationEl = document.getElementById('pIllustration');
@@ -1940,11 +2599,15 @@ function renderPlayer(){
   const phaseLabel = document.getElementById('pPhaseLabel');
   const nameLabel = document.getElementById('pNameLabel');
   const timerLabel = document.getElementById('pTimerLabel');
-  const timerCapsule = document.getElementById('pTimerCapsule');
+  const timerRing = document.getElementById('pTimerRing');
   const srLabel = document.getElementById('pSetsRepsLabel');
   const nextLabel = document.getElementById('pNextLabel');
   const stretchHost = document.getElementById('pStretchHost');
+  const prepPreview = document.getElementById('pPrepPreview');
+  const cueBox = document.getElementById('pCueBox');
   const bottom = document.getElementById('pBottomControls');
+
+  syncAudioButtonsUI();
 
   if(player.phase === 'done'){
     const completed = session.items.filter(e=>e.done).length;
@@ -1956,18 +2619,20 @@ function renderPlayer(){
     nameLabel.textContent = '';
     illustrationEl.innerHTML = '';
     if(stretchHost) stretchHost.innerHTML = '';
-    if(timerCapsule) timerCapsule.classList.remove('rest-mode');
+    if(prepPreview) prepPreview.innerHTML = '';
+    if(cueBox) cueBox.innerHTML = '';
+    if(timerRing){ timerRing.classList.remove('rest-mode'); timerRing.style.display = 'none'; }
     timerLabel.textContent = '';
     srLabel.className = 'player-setsreps';
     srLabel.textContent = '';
-    nextLabel.textContent = '';
+    nextLabel.style.display = 'none';
     bottom.innerHTML = `
       <div class="player-done-summary">
         <div class="big">${completed} / ${session.items.length}</div>
         <div class="lbl">EXERCISES COMPLETED</div>
       </div>
-      <button class="btn btn-start-pill" id="pFinishBtn">Finish &amp; Log Session</button>
-      <button class="btn btn-ghost" id="pCloseBtn" style="margin-top:10px;">Close</button>
+      <button type="button" class="btn btn-start-pill" id="pFinishBtn">Finish &amp; Log Session</button>
+      <button type="button" class="btn btn-ghost" id="pCloseBtn" style="margin-top:10px;">Close</button>
     `;
     document.getElementById('pFinishBtn').addEventListener('click', finishAndClosePlayer);
     document.getElementById('pCloseBtn').addEventListener('click', closePlayerOverlay);
@@ -1983,9 +2648,11 @@ function renderPlayer(){
   if(illustrationEl){
     illustrationEl.classList.toggle('rest-mode', isPrepRest);
   }
-  if(timerCapsule){
-    timerCapsule.classList.toggle('rest-mode', isRestStyle);
+  if(timerRing){
+    timerRing.style.display = '';
+    timerRing.classList.toggle('rest-mode', isRestStyle);
   }
+  if(nextLabel) nextLabel.style.display = '';
 
   if(ex.isDrinksBreak){
     stepLabel.textContent = `DRINKS BREAK · ROUND ${ex.roundJustCompleted} COMPLETE`;
@@ -1993,23 +2660,32 @@ function renderPlayer(){
     phaseLabel.textContent = 'Hydrate & Recover';
     nameLabel.textContent = 'Drinks Break';
     srLabel.className = 'player-setsreps rest-cue';
-    srLabel.textContent = `Take a sip of water · Next: Round ${ex.nextRound}`;
+    srLabel.textContent = `Take a sip of water`;
     illustrationEl.innerHTML = `
-      <div style="font-size:88px; line-height:1; display:flex; align-items:center; justify-content:center; height:100%; filter:drop-shadow(0 0 18px rgba(14,165,233,0.35));">💧</div>
+      <div style="display:flex; align-items:center; justify-content:center; height:100%;">${UI_ICONS.dropletHero}</div>
     `;
     if(stretchHost) stretchHost.innerHTML = '';
+    if(cueBox) cueBox.innerHTML = '';
+    const afterDrinks = session.items[player.index + 1];
+    if(prepPreview) prepPreview.innerHTML = buildPrepPreviewHTML(afterDrinks);
+    if(nextLabel) nextLabel.style.display = 'none';
     lastIllustrationKey = '';
   } else if(isPrepRest){
-    // Dedicated REST PERIOD view with calm breathing animation & soft sky-blue palette
+    // Dedicated REST PERIOD view with calm breathing stick figure + clean NEXT: preview
     stepLabel.textContent = ex.isCircuit
-      ? `ROUND ${ex.round} OF ${ex.totalRounds} · UP NEXT (${(ex.exerciseIndex || 0) + 1}/${ex.exerciseTotal || session.targetCount})`
-      : `UP NEXT · EXERCISE ${player.index + 1} OF ${session.items.length}`;
+      ? `ROUND ${ex.round} OF ${ex.totalRounds} · MOVE ${(ex.exerciseIndex || 0) + 1} OF ${ex.exerciseTotal || session.targetCount}`
+      : `MOVE ${player.index + 1} OF ${session.items.length}`;
     phaseLabel.className = 'player-phase prep';
-    phaseLabel.textContent = player.index === 0 ? 'REST & PREP' : 'REST PERIOD';
-    nameLabel.textContent = ex.name;
+    phaseLabel.textContent = player.index === 0 ? 'GET READY' : 'REST PERIOD';
+    nameLabel.textContent = player.index === 0 ? 'Get Ready' : 'Rest & Recover';
     srLabel.className = 'player-setsreps rest-cue';
-    srLabel.textContent = 'Breathe & recover';
+    srLabel.textContent = '';
     if(stretchHost) stretchHost.innerHTML = '';
+    if(cueBox) cueBox.innerHTML = '';
+    if(prepPreview){
+      prepPreview.innerHTML = buildPrepPreviewHTML(ex);
+    }
+    if(nextLabel) nextLabel.style.display = 'none';
 
     const illKey = `${player.index}-prep`;
     if(illKey !== lastIllustrationKey){
@@ -2017,14 +2693,16 @@ function renderPlayer(){
       lastIllustrationKey = illKey;
     }
   } else if(ex.isCooldown){
-    // Interactive 6-box Warm-Down Stretch Prompt Grid (non-prescriptive)
+    // Interactive 6-box Full-Body Warm-Down Stretch Grid (4-6 stretches, ~20-30s implied)
     const activeStretch = COOLDOWN_STRETCHES.find(s => s.key === player.selectedStretchKey) || COOLDOWN_STRETCHES[0];
-    stepLabel.textContent = `WARM-DOWN · FREE STRETCH`;
+    stepLabel.textContent = `WARM-DOWN · FULL-BODY STRETCH`;
     phaseLabel.className = 'player-phase cooldown';
-    phaseLabel.textContent = 'Stretch & Recover';
+    phaseLabel.textContent = 'Hold ~20–30s Each';
     nameLabel.textContent = activeStretch.name;
     srLabel.className = 'player-setsreps';
     srLabel.textContent = activeStretch.cue;
+    if(prepPreview) prepPreview.innerHTML = '';
+    if(cueBox) cueBox.innerHTML = '';
 
     const illKey = `${player.index}-cooldown-${activeStretch.key}`;
     if(illKey !== lastIllustrationKey){
@@ -2035,92 +2713,97 @@ function renderPlayer(){
     if(stretchHost){
       stretchHost.innerHTML = `
         <div class="stretch-prompt-wrap">
-          <div class="stretch-prompt-hint">Tap any stretch prompt to focus (no fixed order)</div>
+          <div class="stretch-prompt-hint">Pick 4–6 full-body stretches (~20–30s each · tap to focus)</div>
           <div class="stretch-prompt-grid">
-            ${COOLDOWN_STRETCHES.map(s => `
-              <button type="button" class="stretch-prompt-tile ${s.key === activeStretch.key ? 'active' : ''}" data-stretch-key="${s.key}">
-                ${buildFigureSVG(s.pattern, 'mini')}
-                <span class="stretch-prompt-name">${escapeHtml(s.name)}</span>
-              </button>
-            `).join('')}
+            ${COOLDOWN_STRETCHES.map(s => {
+              const isVisited = player.visitedStretches.has(s.key);
+              return `
+                <button type="button" class="stretch-prompt-tile ${s.key === activeStretch.key ? 'active' : ''}" data-stretch-key="${s.key}">
+                  ${isVisited ? '<span class="stretch-visited-dot" title="Viewed"></span>' : ''}
+                  ${buildFigureSVG(s.pattern, 'mini')}
+                  <span class="stretch-prompt-name">${escapeHtml(s.name)}</span>
+                </button>
+              `;
+            }).join('')}
           </div>
         </div>
       `;
       stretchHost.querySelectorAll('[data-stretch-key]').forEach(btn => {
         btn.addEventListener('click', () => {
           player.selectedStretchKey = btn.dataset.stretchKey;
-          renderPlayer();
+          player.visitedStretches.add(btn.dataset.stretchKey);
+          renderPlayerState();
         });
       });
     }
-  } else if(ex.isCircuit){
-    stepLabel.textContent = `ROUND ${ex.round} OF ${ex.totalRounds} · MOVE ${(ex.exerciseIndex || 0) + 1} OF ${ex.exerciseTotal || session.targetCount}`;
-    srLabel.className = 'player-setsreps';
-    srLabel.textContent = `Round ${ex.round} of ${ex.totalRounds}`;
-    phaseLabel.className = 'player-phase ' + player.phase;
-    phaseLabel.textContent = 'Work';
-    nameLabel.textContent = ex.name;
-    if(stretchHost) stretchHost.innerHTML = '';
-
-    const illKey = `${player.index}-work`;
-    if(illKey !== lastIllustrationKey){
-      illustrationEl.innerHTML = buildFigureSVG(patternForExercise(ex), 'small');
-      lastIllustrationKey = illKey;
-    }
   } else {
-    stepLabel.textContent = `EXERCISE ${player.index+1} OF ${session.items.length}`;
+    if(ex.isCircuit){
+      stepLabel.textContent = `ROUND ${ex.round} OF ${ex.totalRounds} · MOVE ${(ex.exerciseIndex || 0) + 1} OF ${ex.exerciseTotal || session.targetCount}`;
+      srLabel.textContent = `Round ${ex.round} of ${ex.totalRounds}`;
+    } else {
+      stepLabel.textContent = `EXERCISE ${player.index+1} OF ${session.items.length}`;
+      srLabel.textContent = ex.setsReps || '';
+    }
     srLabel.className = 'player-setsreps';
-    srLabel.textContent = ex.setsReps || '';
     phaseLabel.className = 'player-phase ' + player.phase;
     phaseLabel.textContent = 'Work';
     nameLabel.textContent = ex.name;
     if(stretchHost) stretchHost.innerHTML = '';
+    if(prepPreview) prepPreview.innerHTML = '';
 
-    const illKey = `${player.index}-work`;
+    if(cueBox){
+      cueBox.innerHTML = (ex.backClass === 'requires-mod' && ex.backMod)
+        ? `<div class="player-cue-box"><strong>Spine Cue:</strong> ${escapeHtml(ex.backMod)}</div>`
+        : '';
+    }
+
+    const illKey = `${player.index}-work-${patternForExercise(ex)}`;
     if(illKey !== lastIllustrationKey){
       illustrationEl.innerHTML = buildFigureSVG(patternForExercise(ex), 'small');
       lastIllustrationKey = illKey;
     }
   }
 
-  if(isPrepRest){
-    timerLabel.className = 'player-timer prep';
-    timerLabel.textContent = player.remaining>0 ? player.remaining : 'GO';
-  }else if(ex.isDrinksBreak){
-    timerLabel.className = 'player-timer prep';
-    timerLabel.textContent = fmtClock(player.remaining);
-  }else{
-    timerLabel.className = 'player-timer work';
-    timerLabel.textContent = fmtClock(player.remaining);
-  }
+  updatePlayerClock();
 
   const next = session.items[player.index+1];
-  if(next){
-    if(next.isDrinksBreak){
-      nextLabel.innerHTML = `<span class="next-prefix">Next:</span> 💧 Drinks Break (${next.workSeconds}s)`;
-    } else if(next.isCircuit){
-      nextLabel.innerHTML = `<span class="next-prefix">Next:</span> ${escapeHtml(next.name)} (Rnd ${next.round})`;
+  if(!isPrepRest && !ex.isDrinksBreak){
+    if(next){
+      if(next.isDrinksBreak){
+        nextLabel.innerHTML = `<span class="next-prefix">Next:</span> ${UI_ICONS.droplet} Drinks Break (${next.workSeconds}s)`;
+      } else if(next.isCircuit){
+        nextLabel.innerHTML = `<span class="next-prefix">Next:</span> ${escapeHtml(next.name)} (Rnd ${next.round})`;
+      } else {
+        nextLabel.innerHTML = `<span class="next-prefix">Next:</span> ${escapeHtml(next.name)}`;
+      }
     } else {
-      nextLabel.innerHTML = `<span class="next-prefix">Next:</span> ${escapeHtml(next.name)}`;
+      nextLabel.innerHTML = '<span class="next-prefix">Final move</span>';
     }
-  } else {
-    nextLabel.innerHTML = '<span class="next-prefix">Final move</span>';
   }
 
+  const canSwap = !ex.isDrinksBreak && !ex.isCooldown;
   bottom.innerHTML = `
     <div class="player-controls">
       <button type="button" class="btn btn-player-pause ${player.paused ? 'is-paused' : ''}" id="pPauseBtn">
-        <span class="ctrl-icon">${player.paused ? '▶' : '⏸'}</span>
+        <span class="ctrl-icon">${player.paused ? UI_ICONS.play : UI_ICONS.pause}</span>
         <span>${player.paused ? 'Resume' : 'Pause'}</span>
       </button>
+      ${canSwap ? `
+        <button type="button" class="btn btn-player-swap" id="pSwapBtn" title="Switch for a different exercise">
+          <span class="ctrl-icon">${UI_ICONS.swap}</span>
+          <span>Switch</span>
+        </button>
+      ` : ''}
       <button type="button" class="btn btn-player-skip" id="pSkipBtn">
         <span>Skip</span>
-        <span class="ctrl-icon">⏭</span>
+        <span class="ctrl-icon">${UI_ICONS.skip}</span>
       </button>
     </div>
     <button type="button" class="btn btn-danger" id="pEndBtn">End Workout</button>
   `;
   document.getElementById('pPauseBtn').addEventListener('click', togglePause);
+  const pSwapBtn = document.getElementById('pSwapBtn');
+  if(pSwapBtn) pSwapBtn.addEventListener('click', swapInPlayer);
   document.getElementById('pSkipBtn').addEventListener('click', skipExercise);
   document.getElementById('pEndBtn').addEventListener('click', endWorkoutEarly);
 }
@@ -2257,7 +2940,7 @@ function renderBuilderOverlay(){
     <!-- Bottom Action Controls -->
     ${totalMoves > 0 ? `
       <div style="margin: 16px 0 20px;">
-        <button type="button" class="btn-start-pill" id="bStartNowBtn">▶ Load &amp; Start Workout</button>
+        <button type="button" class="btn-start-pill" id="bStartNowBtn">${UI_ICONS.play}<span>Load &amp; Start Workout</span></button>
         <button type="button" class="btn-ghost-pill" id="bSaveProfileBtn">Save as Profile</button>
       </div>
     ` : ''}
@@ -2458,70 +3141,13 @@ function loadBuilderRoutineToToday(autoStart = false){
   session.intensity = builderRoutine.intensity;
   session.targetCount = builderRoutine.items.length;
 
-  const warmupSec = session.warmup ? (session.warmupSeconds + 10) : 0;
-  const cooldownSec = session.cooldown ? session.cooldownSeconds : 0;
-  const intensity = session.intensity || 'balanced';
-
-  let fullSession = [];
+  const fullSession = [];
   if(session.warmup) fullSession.push(makeWarmupItem(session.warmupSeconds));
-
-  if(session.circuit){
-    const rounds = Math.min(3, Math.max(1, session.circuitRounds || 2));
-    const drinksSec = getDrinksBreakSeconds(intensity);
-    const totalDrinksTime = (rounds > 1) ? ((rounds - 1) * drinksSec) : 0;
-    const availSec = Math.max(60, (session.targetMinutes * 60) - warmupSec - cooldownSec - totalDrinksTime);
-    const totalSlots = builderRoutine.items.length * rounds;
-    const slotSec = Math.floor(availSec / totalSlots);
-    const { work, rest } = getTimingForSlot(slotSec, intensity);
-
-    for(let r = 1; r <= rounds; r++){
-      builderRoutine.items.forEach((ex, exIdx) => {
-        fullSession.push({
-          ...ex,
-          id: 'circuit-' + r + '-' + ex.id,
-          baseId: ex.baseId || ex.id,
-          round: r,
-          totalRounds: rounds,
-          exerciseIndex: exIdx,
-          exerciseTotal: builderRoutine.items.length,
-          workSeconds: work,
-          restSeconds: rest,
-          duration: +(slotSec / 60).toFixed(2),
-          setsReps: `Round ${r}/${rounds}`,
-          isCircuit: true,
-          done: false
-        });
-      });
-      if(r < rounds){
-        fullSession.push(makeDrinksBreakItem(r, r + 1, drinksSec));
-      }
-    }
-  } else {
-    const totalSlots = builderRoutine.items.length;
-    const availSec = Math.max(60, (session.targetMinutes * 60) - warmupSec - cooldownSec);
-    const slotSec = Math.floor(availSec / totalSlots);
-    const { work, rest } = getTimingForSlot(slotSec, intensity);
-
-    builderRoutine.items.forEach((ex, exIdx) => {
-      fullSession.push({
-        ...ex,
-        id: uid(),
-        baseId: ex.baseId || ex.id,
-        exerciseIndex: exIdx,
-        exerciseTotal: builderRoutine.items.length,
-        workSeconds: work,
-        restSeconds: rest,
-        duration: +(slotSec / 60).toFixed(2),
-        setsReps: `${work}s work / ${rest}s rest`,
-        isCircuit: false,
-        done: false
-      });
-    });
-  }
-
+  fullSession.push(...buildCoreSessionItems(builderRoutine.items, session));
   if(session.cooldown) fullSession.push(makeCooldownItem(session.cooldownSeconds));
 
   session.items = fullSession;
+  saveSession();
   closeBuilder();
   renderToday();
 
@@ -2548,6 +3174,14 @@ async function init(){
 
   const openBBtn = document.getElementById('openBuilderBtn');
   if(openBBtn) openBBtn.addEventListener('click', openBuilder);
+
+  const soundBtn = document.getElementById('soundToggleBtn');
+  if(soundBtn) soundBtn.addEventListener('click', cycleAudioMode);
+  const settingsBtn = document.getElementById('openSettingsBtn');
+  if(settingsBtn) settingsBtn.addEventListener('click', openSettingsModal);
+  const pAudioBtn = document.getElementById('pAudioToggleBtn');
+  if(pAudioBtn) pAudioBtn.addEventListener('click', cycleAudioMode);
+  syncAudioButtonsUI();
 
   renderToday();
   renderLibrary();
